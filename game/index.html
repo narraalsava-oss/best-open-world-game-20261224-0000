@@ -11,64 +11,71 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:Barlow,sans-serif;color:#fff8ea}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-.panel{background:linear-gradient(160deg,rgba(10,24,34,.82),rgba(10,24,34,.62));border:1px solid rgba(255,214,140,.55);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.35);}
-#quest{position:fixed;left:18px;top:16px;padding:10px 14px;max-width:400px}
-#quest .kind{font-size:15px;letter-spacing:2.5px;color:#ffd68c;font-weight:700}
-#quest .title{font-family:Cinzel,serif;font-size:23px;line-height:1.15;margin:2px 0}
-#quest .sub{font-size:18px;color:#d9f2ec}
-#compassWrap{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:5px 14px 3px;text-align:center}
+.panel{background:linear-gradient(160deg,rgba(8,22,34,.88),rgba(8,22,34,.72));border:2px solid rgba(255,214,140,.65);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.45);}
+#quest{position:fixed;left:16px;top:14px;padding:10px 16px;max-width:405px}
+#quest .kind{font-size:17px;letter-spacing:3px;color:#ffd68c;font-weight:700}
+#quest .title{font-family:Cinzel,serif;font-size:24px;white-space:nowrap;line-height:1.12;margin:2px 0}
+#quest .sub{font-size:21px;font-weight:700;color:#d9f2ec}
+#compassWrap{position:fixed;left:55%;top:12px;transform:translateX(-50%);padding:5px 16px 3px;text-align:center}
 #compass{display:block}
-#clock{font-size:17px;font-weight:700;letter-spacing:1px;color:#ffe9bb}
-#mapWrap{position:fixed;right:18px;top:16px;padding:7px;text-align:center}
+#clock{font-size:19px;font-weight:700;letter-spacing:1px;color:#ffe9bb}
+#mapWrap{position:fixed;right:16px;top:14px;padding:7px;text-align:center}
 #minimap{display:block;border-radius:50%}
-#mapWrap .cap{font-size:15px;letter-spacing:2px;color:#ffd68c;font-weight:700;margin-top:2px}
-#vitals{position:fixed;left:18px;bottom:16px;padding:10px 14px;width:300px}
-#vitals .row{display:flex;align-items:center;gap:9px;margin:4px 0;font-size:18px;font-weight:700}
-#vitals .lv{font-family:Cinzel,serif;font-size:24px;color:#ffd68c}
-.bar{flex:1;height:13px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:7px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:7px}
+#mapWrap .cap{font-size:16px;letter-spacing:2px;color:#ffd68c;font-weight:700;margin-top:2px}
+#vitals{position:fixed;left:16px;bottom:14px;padding:10px 16px;width:340px}
+#vitals .row{display:flex;align-items:center;gap:9px;margin:4px 0;font-size:20px;font-weight:700}
+#vitals .lv{font-family:Cinzel,serif;font-size:28px;color:#ffd68c}
+.bar{flex:1;height:15px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px}
 #hpFill{background:linear-gradient(90deg,#ff7a5c,#ffb35c)}
 #stFill{background:linear-gradient(90deg,#37d6a4,#b8f26d)}
 #xpFill{background:linear-gradient(90deg,#8f7bff,#ffd68c)}
-#counters{position:fixed;right:18px;bottom:16px;padding:10px 16px;text-align:right;font-size:21px;font-weight:700;line-height:1.35}
+#counters{position:fixed;right:16px;bottom:14px;padding:10px 18px;text-align:right;font-size:26px;font-weight:700;line-height:1.32}
 #counters b{color:#ffd68c}
-#counters .dim{color:#bfe6dd;font-size:18px}
-#banner{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);text-align:center;pointer-events:none}
-#banner .name{font-family:Cinzel,serif;font-size:34px;letter-spacing:5px;text-shadow:0 2px 14px rgba(0,0,0,.75),0 0 2px #000}
-#banner .rule{height:2px;width:280px;margin:5px auto;background:linear-gradient(90deg,transparent,#ffd68c,transparent)}
-#prompt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 18px;font-size:20px;font-weight:700;display:none}
-#prompt b{color:#0b1622;background:#ffd68c;border-radius:5px;padding:1px 9px;margin-right:8px}
-#toast{position:fixed;left:50%;top:140px;transform:translateX(-50%);padding:9px 22px;font-size:23px;font-weight:700;display:none;color:#ffe9bb}
-#controls{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font-size:16px;letter-spacing:.6px;color:#eaf6f1;text-shadow:0 1px 6px #000;white-space:nowrap}
-#shop{position:fixed;right:18px;top:156px;background:linear-gradient(160deg,rgba(10,24,34,.94),rgba(10,24,34,.88));width:340px;padding:10px 15px;display:none}
-#shop h2,#atlas h2{font-family:Cinzel,serif;font-size:24px;letter-spacing:2px;color:#ffd68c}
-#shop .bal{font-size:19px;font-weight:700;margin:3px 0 8px}
-.shopItem{display:flex;justify-content:space-between;gap:8px;padding:2.5px 8px;border-top:1px solid rgba(255,214,140,.25);font-size:18px;cursor:pointer;line-height:1.18}
-.shopItem small{display:block;font-size:14px;color:#cfe9e1}
+#counters .dim{color:#bfe6dd;font-size:21px}
+#banner{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);text-align:center;pointer-events:none}
+#banner .name{font-family:Cinzel,serif;font-size:36px;white-space:nowrap;letter-spacing:5px;text-shadow:0 3px 16px rgba(0,0,0,.85),0 0 3px #000}
+#banner .rule{height:3px;width:330px;margin:5px auto;background:linear-gradient(90deg,transparent,#ffd68c,transparent)}
+#prompt{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:9px 22px;font-size:23px;font-weight:700;display:none}
+#prompt b{color:#0b1622;background:#ffd68c;border-radius:5px;padding:1px 10px;margin-right:9px}
+#toast{position:fixed;left:50%;top:146px;transform:translateX(-50%);padding:10px 28px;font-size:26px;font-weight:700;display:none;color:#ffe9bb;white-space:nowrap}
+#controls{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:17px;letter-spacing:.6px;color:#eaf6f1;text-shadow:0 1px 6px #000;white-space:nowrap}
+#shop{position:fixed;right:0;top:0;background:linear-gradient(160deg,rgba(8,22,34,.96),rgba(8,22,34,.92));width:500px;height:100%;padding:16px 22px;display:none;border-radius:0;border-right:none}
+#shop h2,#atlas h2{font-family:Cinzel,serif;font-size:31px;letter-spacing:2px;color:#ffd68c}
+#shop .bal{font-size:23px;font-weight:700;margin:5px 0 10px}
+.shopItem{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-top:1px solid rgba(255,214,140,.3);font-size:23px;font-weight:700;cursor:pointer;line-height:1.2}
+.shopItem small{display:block;font-size:18px;font-weight:500;color:#cfe9e1}
 .shopItem .price{font-weight:700;color:#ffd68c;white-space:nowrap}
 .shopItem.cant{opacity:.45}
-#atlas{position:fixed;right:0;top:0;width:45%;height:100%;padding:13px 20px;display:none;border-radius:0;border-right:none;background:linear-gradient(160deg,rgba(8,20,30,.96),rgba(8,20,30,.92))}
-#atlasCanvas{display:block;width:100%;height:258px}
-#atlas .stats{font-size:19px;font-weight:700;line-height:1.45;margin-top:6px}
+#shop .foot{margin-top:12px;font-size:20px;font-weight:700;color:#9fe8ff;line-height:1.4}
+#route{position:fixed;left:16px;bottom:128px;width:478px;padding:12px 18px;display:none}
+#route h2{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;color:#ffd68c;margin-bottom:6px}
+.routeRow{display:flex;justify-content:space-between;gap:10px;padding:5px 4px;border-top:1px solid rgba(255,214,140,.3);font-size:21px;font-weight:700;line-height:1.25}
+.routeRow .r{color:#9fe8ff;white-space:nowrap}
+.routeRow small{display:block;font-size:17px;font-weight:500;color:#cfe9e1}
+#atlas{position:fixed;right:0;top:0;width:46%;height:100%;padding:14px 22px;display:none;border-radius:0;border-right:none;background:linear-gradient(160deg,rgba(8,20,30,.97),rgba(8,20,30,.94))}
+#atlasCanvas{display:block;width:100%;height:228px}
+#atlas .headline{font-family:Cinzel,serif;font-size:27px;white-space:nowrap;letter-spacing:1px;color:#ffe9bb;margin-top:6px}
+#atlas .stats{font-size:20px;font-weight:700;line-height:1.45;margin-top:4px}
 #atlas .stats b{color:#ffd68c}
-#dialog{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);width:560px;padding:12px 18px;display:none}
-#dialog .who{font-family:Cinzel,serif;font-size:21px;color:#ffd68c}
-#dialog .line{font-size:20px;line-height:1.3}
+#dialog{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);width:620px;padding:13px 20px;display:none}
+#dialog .who{font-family:Cinzel,serif;font-size:24px;color:#ffd68c}
+#dialog .line{font-size:22px;line-height:1.3}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(6,16,26,.18),rgba(6,16,26,.66));text-align:center;cursor:pointer}
 #title h1{font-family:Cinzel,serif;font-size:76px;letter-spacing:12px;text-shadow:0 4px 30px rgba(0,0,0,.8)}
 #title .sub{font-family:Cinzel,serif;font-size:26px;letter-spacing:7px;color:#ffd68c;margin:4px 0 18px}
-#title .go{font-size:23px;font-weight:700;padding:11px 30px}
-#title .keys{margin-top:16px;font-size:18px;color:#eaf6f1;text-shadow:0 1px 8px #000;line-height:1.55}
+#title .go{font-size:24px;font-weight:700;padding:11px 30px}
+#title .keys{margin-top:16px;font-size:19px;color:#eaf6f1;text-shadow:0 1px 8px #000;line-height:1.55}
 .marker{position:fixed;transform:translate(-50%,-100%);text-align:center;pointer-events:none;text-shadow:0 1px 6px #000}
-.marker .dia{color:#ffd68c;font-size:26px;line-height:1}
-.marker .dist{font-size:17px;font-weight:700}
+.marker .dia{color:#ffd68c;font-size:30px;line-height:1}
+.marker .dist{font-size:20px;font-weight:700;background:rgba(8,22,34,.65);border-radius:6px;padding:0 8px}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="quest" class="panel"><div class="kind" id="questKind">MAIN QUEST</div><div class="title" id="questTitle">Light the Beacons of the Atlas</div><div class="sub" id="questSub">Reach the Meridian Loom · 0 m</div></div>
-<div id="compassWrap" class="panel"><canvas id="compass" width="340" height="30"></canvas><div id="clock">17:42 · Clear</div></div>
-<div id="mapWrap" class="panel"><canvas id="minimap" width="118" height="118"></canvas><div class="cap">SUNKEN ATLAS</div></div>
+<div id="compassWrap" class="panel"><canvas id="compass" width="300" height="32"></canvas><div id="clock">17:42 · Clear</div></div>
+<div id="mapWrap" class="panel"><canvas id="minimap" width="140" height="140"></canvas><div class="cap">SUNKEN ATLAS</div></div>
 <div id="vitals" class="panel">
   <div class="row"><span class="lv">Lv 7</span><span>HP</span><div class="bar"><i id="hpFill" style="width:84%"></i></div><span id="hpText">84/100</span></div>
   <div class="row"><span id="stLabel">Wind</span><div class="bar"><i id="stFill" style="width:62%"></i></div><span id="stText">62/100</span></div>
@@ -79,8 +86,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:
 <div id="toast" class="panel">◆ Sunshard found! 17/24</div>
 <div id="prompt" class="panel"><b>E</b><span id="promptText">Talk</span></div>
 <div id="controls">WASD Move · Mouse Camera · Shift Sprint · Space Jump / Glide · E Interact · M Atlas · Q Quest</div>
-<div id="shop" class="panel"><h2>HARBOR OUTFITTER</h2><div class="bal">Your Brass: <span id="shopBrass">248</span> · click or press 1–6</div><div id="shopItems"></div></div>
-<div id="atlas" class="panel"><h2>ATLAS OF THE SUNKEN ISLE</h2><canvas id="atlasCanvas" width="520" height="300"></canvas><div class="stats" id="atlasStats"></div></div>
+<div id="shop" class="panel"><h2>HARBOR OUTFITTER</h2><div class="bal">Your Brass: <span id="shopBrass">248</span> · click or press 1–6</div><div id="shopItems"></div><div class="foot" id="shopFoot"></div></div>
+<div id="route" class="panel"><h2>CHOOSE YOUR ROUTE</h2><div id="routeRows"></div></div>
+<div id="atlas" class="panel"><h2>ATLAS OF THE SUNKEN ISLE</h2><canvas id="atlasCanvas" width="540" height="300"></canvas><div class="headline" id="atlasHeadline"></div><div class="stats" id="atlasStats"></div></div>
 <div id="dialog" class="panel"><div class="who" id="dialogWho">Mara the Harbormaster</div><div class="line" id="dialogLine"></div></div>
 <div id="marker" class="marker"><div class="dia">◆</div><div class="dist" id="markerDist">412 m</div></div>
 <div id="title"><h1>TIDEWARDEN</h1><div class="sub">THE SUNKEN ATLAS</div><div class="go panel">Click to sail, climb and glide the ring isle</div><div class="keys">Light 5 Beacons · Gather 24 Sunshards · Cross 5 districts on foot, wing, zipline and skiff<br>WASD Move · Mouse Camera · Shift Sprint · Space Jump / Glide · E Interact · M Atlas</div></div>
