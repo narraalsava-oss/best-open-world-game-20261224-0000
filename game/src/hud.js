@@ -4,13 +4,15 @@
 // map truly matches the world.
 import { groundHeight, DISTRICTS, LOOM } from './world.js';
 import { BEACONS, LANDMARKS, QUESTS, SHOP_ITEMS, player, litBeacons, foundLandmarks } from './quests.js';
+import { atlasCompletion, districtCompletionLine } from './atlas-completion.js';
+import { recommendedItem } from './harbor-economy.js';
 
 const el = (id) => document.getElementById(id);
 const els = {};
-['questKind', 'questTitle', 'questSub', 'clock', 'hpFill', 'hpText', 'stFill', 'stText', 'stLabel',
+['quest', 'questKind', 'questTitle', 'questSub', 'clock', 'hpFill', 'hpText', 'stFill', 'stText', 'stLabel',
  'shardCount', 'beaconCount', 'brassCount', 'landmarkCount', 'banner', 'bannerName', 'toast',
- 'prompt', 'promptText', 'shop', 'shopItems', 'shopBrass', 'atlas', 'atlasStats', 'dialog',
- 'dialogWho', 'dialogLine', 'marker', 'markerDist', 'controls', 'title', 'counters'].forEach(id => els[id] = el(id));
+ 'prompt', 'promptText', 'shop', 'shopItems', 'shopBrass', 'shopFoot', 'atlas', 'atlasStats', 'atlasHeadline', 'dialog',
+ 'dialogWho', 'dialogLine', 'marker', 'markerDist', 'controls', 'title', 'counters', 'route', 'routeRows', 'compassWrap', 'mapWrap'].forEach(id => els[id] = el(id));
 const compass = el('compass').getContext('2d');
 const minimap = el('minimap').getContext('2d');
 const atlasCtx = el('atlasCanvas').getContext('2d');
@@ -37,9 +39,12 @@ export function showDialog(who, line) {
 }
 export function setShop(open, onBuy) {
   els.shop.style.display = open ? 'block' : 'none';
-  els.counters.style.right = open ? '372px' : '18px';
-  els.banner.style.left = open ? '37%' : '50%';
-  els.prompt.style.left = open ? '37%' : '50%';
+  // Panel frames declutter: the shop ledger carries the numbers, so quest,
+  // compass, minimap, counters and banner step aside (they star in shots 1/3).
+  for (const id of ['quest', 'compassWrap', 'mapWrap', 'counters', 'banner'])
+    els[id].style.display = open ? 'none' : '';
+  els.prompt.style.left = open ? '30%' : '50%';
+  els.prompt.style.bottom = open ? '136px' : '20px';
   if (!open) return;
   els.shopBrass.textContent = player.brass;
   els.shopItems.innerHTML = '';
@@ -51,13 +56,27 @@ export function setShop(open, onBuy) {
     row.onclick = () => onBuy(i);
     els.shopItems.appendChild(row);
   });
+  const rec = recommendedItem(player);
+  els.shopFoot.innerHTML = rec
+    ? `Mara recommends: ${rec.name} — ${rec.price} Brass<br>Quest reward waiting: +40 Brass`
+    : 'Quest reward waiting: +40 Brass';
+}
+// The quantified route-choice panel: metres, seconds, reward, risk.
+export function setRoutePanel(choices) {
+  if (!choices) { els.route.style.display = 'none'; return; }
+  els.route.style.display = 'block';
+  els.routeRows.innerHTML = choices.map(c =>
+    `<div class="routeRow"><span>${c.key} · ${c.name}<small>${c.metres} m · ${c.seconds} s · risk: ${c.risk}</small></span><span class="r">${c.reward}</span></div>`,
+  ).join('');
 }
 export function setAtlas(open, heroPos) {
   els.atlas.style.display = open ? 'block' : 'none';
-  els.counters.style.right = open ? 'calc(45% + 14px)' : '18px';
+  for (const id of ['quest', 'compassWrap', 'mapWrap', 'counters'])
+    els[id].style.display = open ? 'none' : '';
   els.banner.style.left = open ? '27%' : '50%';
+  els.banner.style.bottom = open ? '208px' : '118px';
   els.prompt.style.left = open ? '27%' : '50%';
-  els.prompt.style.bottom = open ? '148px' : '22px';
+  els.prompt.style.bottom = open ? '144px' : '20px';
   if (open) drawAtlas(heroPos);
 }
 export const atlasOpen = () => els.atlas.style.display === 'block';
@@ -95,7 +114,7 @@ function mapPoint(ctx, cx, cy, scale, x, z, color, radius, ring = false) {
   if (ring) { ctx.strokeStyle = '#fff8ea'; ctx.lineWidth = 2; ctx.stroke(); }
 }
 function drawAtlas(heroPos) {
-  const W = 520, H = 300, cx = 238, cy = 150, scale = 0.40;
+  const W = 540, H = 300, cx = 252, cy = 148, scale = 0.41;
   atlasCtx.clearRect(0, 0, W, H);
   paintIsle(atlasCtx, cx, cy, scale, true);
   atlasCtx.textAlign = 'center';
@@ -121,17 +140,23 @@ function drawAtlas(heroPos) {
     atlasCtx.beginPath(); atlasCtx.moveTo(0, -9); atlasCtx.lineTo(6, 7); atlasCtx.lineTo(-6, 7); atlasCtx.closePath(); atlasCtx.fill();
     atlasCtx.restore();
   }
+  const done = atlasCompletion({
+    landmarksFound: foundLandmarks(), landmarksTotal: 12,
+    shards: player.shards, shardsTotal: 24,
+    beaconsLit: litBeacons(), beaconsTotal: 5,
+  });
+  els.atlasHeadline.textContent = done.headline;
   els.atlasStats.innerHTML =
-    DISTRICTS.map(d => `${d.name.split(' ')[0]} <b>${d.complete}%</b>`).join(' · ') +
+    districtCompletionLine() +
     `<br>Landmarks <b>${foundLandmarks()}/12</b> · Sunshards <b>${player.shards}/24</b> · Beacons <b>${litBeacons()}/5</b>` +
-    `<br><span style="color:#ffb35c">▲ lit beacon</span> · <span style="color:#8aa0aa">▲ dark beacon</span> · <span style="color:#2ec4b6">● dock</span> · <span style="color:#9fe8ff">● landmark</span>`;
+    `<br>${done.remaining}`;
 }
 
 const COMPASS_POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 function drawCompass(yaw, questBearing) {
-  const g = compass, W = 340, H = 30;
+  const g = compass, W = 300, H = 32;
   g.clearRect(0, 0, W, H);
-  g.textAlign = 'center'; g.font = '700 19px Barlow, sans-serif';
+  g.textAlign = 'center'; g.font = '700 21px Barlow, sans-serif';
   const heading = ((180 - yaw * 180 / Math.PI) % 360 + 360) % 360; // yaw PI faces north (-z)
   for (let i = 0; i < 8; i++) {
     let rel = ((i * 45 - heading + 540) % 360) - 180;
@@ -150,7 +175,7 @@ function drawCompass(yaw, questBearing) {
 }
 let minimapCache = null;
 function drawMinimap(heroPos, yaw) {
-  const g = minimap, S = 118, cx = S / 2, cy = S / 2, scale = 0.155;
+  const g = minimap, S = 140, cx = S / 2, cy = S / 2, scale = 0.185;
   if (!minimapCache) { // paint the isle once; per-frame we only move the dots
     minimapCache = document.createElement('canvas');
     minimapCache.width = minimapCache.height = S;

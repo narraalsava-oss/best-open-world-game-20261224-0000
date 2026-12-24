@@ -8,7 +8,7 @@ const std = (color, rough = 0.85, extra = {}) => new THREE.MeshStandardMaterial(
 export function buildHero() {
   const g = new THREE.Group();
   g.name = 'tidewarden-hero';
-  const cloakMat = std(0x1e7d8f, 0.92);
+  const cloakMat = std(0x0ea5b7, 0.85, { emissive: 0x06424d, emissiveIntensity: 0.55 });
   const trimMat = std(0xffd68c, 0.5, { metalness: 0.45 });
   // Cloak: tapered lathe so it flares like cloth, not a cone primitive.
   const pts = [];
@@ -23,15 +23,15 @@ export function buildHero() {
   chest.position.y = 1.72; chest.castShadow = true; g.add(chest);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), std(0xeebd96, 0.65));
   head.position.y = 2.42; head.castShadow = true; g.add(head);
-  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.95, 14, 1, true), std(0x174b58, 0.92, { side: THREE.DoubleSide }));
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.95, 14, 1, true), std(0xc93b2e, 0.88, { side: THREE.DoubleSide, emissive: 0x4d0f08, emissiveIntensity: 0.5 }));
   hood.position.set(0, 2.62, -0.06); hood.rotation.x = -0.18; hood.castShadow = true; g.add(hood);
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), std(0x3a2418, 0.9));
   hair.position.y = 2.5; g.add(hair);
   // Scarf: three linked segments that stream behind in the wind.
   const scarf = [];
-  const scarfMat = std(0xc93b2e, 0.9, { side: THREE.DoubleSide });
+  const scarfMat = std(0xffcf3f, 0.85, { side: THREE.DoubleSide, emissive: 0x6b4a00, emissiveIntensity: 0.45 });
   for (let i = 0; i < 3; i++) {
-    const seg = new THREE.Mesh(new THREE.PlaneGeometry(0.42 - i * 0.06, 0.72, 1, 3), scarfMat);
+    const seg = new THREE.Mesh(new THREE.PlaneGeometry(0.62 - i * 0.08, 1.0, 1, 3), scarfMat);
     seg.castShadow = true; g.add(seg); scarf.push(seg);
   }
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.13, 8, 18), scarfMat);
@@ -63,7 +63,7 @@ export function buildHero() {
   lantern.add(light); g.add(lantern);
   // The glider: twin canvas wings on bamboo spars, folded on the back until
   // deployed. Wing shape is an authored outline, cloth texture procedural.
-  const glider = new THREE.Group(); glider.position.set(0, 2.35, -0.28);
+  const glider = new THREE.Group(); glider.position.set(0, 2.35, -0.28); glider.scale.setScalar(1.22);
   const clothMat = new THREE.MeshStandardMaterial({ map: textures.gliderCloth(), roughness: 0.85, side: THREE.DoubleSide });
   const wings = [];
   for (const side of [-1, 1]) {
@@ -94,6 +94,8 @@ export function buildHero() {
 export function poseHero(hero, mode, phase, t, lean = 0) {
   const { limbs, scarf, wings, glider, group } = hero;
   const swing = Math.sin(phase);
+  // Heroic proportions: the warden reads at chase-camera distance.
+  group.scale.setScalar(mode === 'glide' ? 1.32 : mode === 'zipline' ? 1.28 : 1.18);
   if (mode === 'glide' || mode === 'zipline') {
     limbs.armL.rotation.set(-2.6, 0, 0.9); limbs.armR.rotation.set(-2.6, 0, -0.9);
     limbs.legL.rotation.x = 0.5; limbs.legR.rotation.x = 0.72;

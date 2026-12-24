@@ -6,7 +6,11 @@ import * as THREE from 'three';
 import { groundHeight, districtAt, buildTerrain, buildSea, Atmosphere, LOOM } from './world.js';
 import { buildVegetation, buildTown, buildLandmarks, buildSkiff, buildPeople } from './props.js';
 import { buildHero, poseHero } from './hero.js';
-import { SHARD_SPOTS, BEACONS, LANDMARKS, NPCS, QUESTS, ZIPLINES, SHOP_ITEMS, player } from './quests.js';
+import { SHARD_SPOTS, BEACONS, LANDMARKS, NPCS, QUESTS, ZIPLINES, player } from './quests.js';
+import { glideStep, checkSkyGates, gatesThreaded, SKY_GATES, GLIDE_SPEED } from './glide-physics.js';
+import { ziplinePoint, ziplineYaw, canyonRouteChoices } from './zipline-routes.js';
+import { buyFromOutfitter, REWARDS } from './harbor-economy.js';
+import { lightBeaconRitual } from './beacon-ritual.js';
 import { initInput, keys, mouse, down } from './input.js';
 import * as hud from './hud.js';
 
@@ -18,7 +22,7 @@ renderer.setPixelRatio(shot ? 1.6 : Math.min(devicePixelRatio, 1.75)); // in-gam
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.07;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -48,12 +52,8 @@ const state = {
 mouse.yaw = Math.PI; mouse.pitch = 0.34;
 
 function buyItem(i) {
-  const item = SHOP_ITEMS[i];
-  if (player.owned.has(item.key)) { hud.toast(`${item.name} already in your pack`); return; }
-  if (player.brass < item.price) { hud.toast(`Not enough Brass for ${item.name}`); return; }
-  player.brass -= item.price; player.owned.add(item.key);
-  if (item.key === 'charm') { player.staminaMax += 30; player.stamina += 30; }
-  hud.toast(`Bought ${item.name} · Brass ${player.brass}`);
+  const result = buyFromOutfitter(player, i);
+  hud.toast(result.message);
   hud.setShop(true, buyItem);
 }
 function nearestInteract() {
@@ -81,19 +81,8 @@ function nearestInteract() {
   return null;
 }
 function lightBeacon(b) {
-  b.lit = true;
-  const entry = animated.beaconOrbs.find(e => e.beacon === b);
-  if (entry) { entry.orb.material.color.setHex(0xffd68c); entry.orb.material.emissive.setHex(0xff9a2e); entry.orb.material.emissiveIntensity = 2.4; }
-  const column = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.6, 90, 12, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffc766, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  column.position.set(b.x, b.y + 52, b.z); scene.add(column);
-  const from = new THREE.Vector3(b.x, b.y + 10.6, b.z);
-  const top = new THREE.Vector3(LOOM.x, groundHeight(LOOM.x, LOOM.z) + 47, LOOM.z);
-  const mid = from.clone().lerp(top, 0.5); mid.y += 26;
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, mid, top), 40, 0.22, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffd68c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })));
-  player.brass += 60;
-  hud.toast(`▲ ${b.name} lit! Beacons ${BEACONS.filter(x => x.lit).length}/5 · +60 Brass`, 5);
+  const result = lightBeaconRitual(scene, animated, b, player, BEACONS);
+  if (result) hud.toast(result.message, 5);
 }
 
 initInput(canvas, (code) => {
@@ -128,10 +117,10 @@ function stepPhysics(dt) {
 
   if (state.zipline) {
     const z = state.zipline;
-    state.zipT += dt * 0.16;
+    state.zipT += dt * 14 / z.lengthM; // 14 m/s cable speed, quoted on the panel
     const t = Math.min(1, state.zipT);
-    p.set(z.ax + (z.bx - z.ax) * t, z.ay + (z.by - z.ay) * t - Math.sin(t * Math.PI) * 2.4 - 2.6, z.az + (z.bz - z.az) * t);
-    state.yaw = Math.atan2(z.bx - z.ax, z.bz - z.az);
+    ziplinePoint(z, t, p);
+    state.yaw = ziplineYaw(z);
     state.mode = 'zipline'; state.phase += dt * 2;
     if (t >= 1) { state.zipline = null; state.vel.set(0, 0, 0); hud.toast('Landed! The isle opens below you'); }
     return;
@@ -153,16 +142,12 @@ function stepPhysics(dt) {
   const airborne = p.y > groundY + 0.25;
   const gliding = airborne && down('Space') && state.vel.y < 2.5 && player.stamina > 0.5;
   if (gliding) {
-    const drain = (player.owned.has('wing') ? 4.2 : 7) * dt;
-    player.stamina = Math.max(0, player.stamina - drain);
-    state.vel.y = Math.max(state.vel.y - 3.2 * dt, -3.4);           // gentle sink
     const glideDir = moving ? move : new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
-    p.addScaledVector(glideDir, 16.5 * dt);
+    const step = glideStep(p, state.vel.y, glideDir, dt, player.owned);
+    player.stamina = Math.max(0, player.stamina - step.drain);
+    state.vel.y = step.vy;
     state.yaw = Math.atan2(glideDir.x, glideDir.z);
     state.mode = 'glide';
-    // Thermals over Emberwheat and the Loom lift the wing.
-    const thermal = Math.exp(-(((p.x + 30) ** 2 + (p.z - 215) ** 2) / 3600)) + Math.exp(-(((p.x) ** 2 + (p.z + 15) ** 2) / 2500));
-    if (thermal > 0.35) state.vel.y += thermal * 7 * dt;
   } else {
     const slopeAhead = moving ? groundHeight(p.x + move.x * 2.2, p.z + move.z * 2.2) - groundHeight(p.x, p.z) : 0;
     const climbing = !airborne && moving && slopeAhead > 1.15 && player.stamina > 0.5;
@@ -206,8 +191,8 @@ function stepWorld(dt, t) {
     group.position.y = spot.y + Math.sin(t * 2 + spot.id) * 0.35;
     if (!shot && p.distanceTo(group.position) < 3.4) {
       spot.taken = true; group.visible = false;
-      player.shards++; player.brass += 15;
-      hud.toast(`◆ Sunshard found! ${player.shards}/24 · +15 Brass`, 4);
+      player.shards++; player.brass += REWARDS.sunshard;
+      hud.toast(`◆ Sunshard found! ${player.shards}/24 · +${REWARDS.sunshard} Brass`, 4);
     }
   }
   for (const { beacon, orb, ring } of animated.beaconOrbs) {
@@ -215,6 +200,18 @@ function stepWorld(dt, t) {
     if (beacon.lit) orb.material.emissiveIntensity = 2.2 + Math.sin(t * 3 + beacon.x) * 0.5;
   }
   animated.millSails.rotation.z += dt * 0.45;
+  for (const { gate, ring } of animated.skyGates || []) {
+    ring.rotation.z += dt * 0.6;
+    ring.visible = !gate.threaded;
+  }
+  if (!shot && state.mode === 'glide') {
+    const gate = checkSkyGates(p);
+    if (gate) {
+      player.brass += REWARDS.skyGate;
+      player.stamina = Math.min(player.staminaMax, player.stamina + 12);
+      hud.toast(`◎ ${gate.name} threaded ${gatesThreaded()}/${SKY_GATES.length} · +${REWARDS.skyGate} Brass · +12 Wind`, 4);
+    }
+  }
   animated.loomRings.forEach((r, i) => { r.rotation.y += dt * (0.12 + i * 0.05); r.rotation.x += dt * 0.04; });
   animated.loomCrown.material.emissiveIntensity = 0.8 + Math.sin(t * 2) * 0.25;
   animated.lighthouse.rotation.y = Math.sin(t * 0.24) * 0.9;
@@ -259,8 +256,10 @@ function stepWorld(dt, t) {
   sea.material.uniforms.uTime.value = t;
 }
 
-// Deterministic screenshot framings — reachable game states, HUD numbers
-// consistent across all four: Lv 7 · HP 84/100 · 17/24 · 3/5 · Brass 248.
+// Deterministic screenshot framings — reachable game states, close low chase
+// camera so the hero fills a third of the frame. Numbers progress honestly:
+// Lv 7 · HP 84/100 · Beacons 3/5 throughout; Sunshards 17/24 · Brass 248 in
+// shots 1-2, then the shot-3 Sunshard toast explains 18/24 · Brass 263.
 function applyShot(id) {
   hud.hideTitle(); hud.hideControls();
   state.started = true; state.weatherLock = true;
@@ -277,24 +276,42 @@ function applyShot(id) {
     DISTRICTS_BANNER[d] = districtAt(...{ emberwheat: [-30, 215], mistwood: [-205, 80], saltglass: [205, 145], rustspire: [-215, -105], frostbell: [15, -235] }[d]);
   if (id === '1' || id === '1b') {
     const alt = id === '1b';
-    set(alt ? 34 : 6, alt ? 47 : 56, alt ? 196 : 228, Math.PI - (alt ? 0.42 : 0.14), alt ? 0.1 : 0.16, alt ? 11 : 12.5, -4.4,
-      alt ? 16.2 : 16.65, 'clear', 'Clear', 0, 'Glide to the Rustspire Beacon', 'glide', 62, 'emberwheat');
+    set(alt ? 34 : 26, alt ? 44 : 43, alt ? 204 : 216, alt ? -2.55 : -2.38, 0.09, 8.2, -2.6,
+      15.7, 'clear', 'Golden hour', 0, 'Glide to the Rustspire Beacon', 'glide', 62, 'emberwheat');
+    state.hideMarker = true;
     keys.add('Space');
+    const q = QUESTS[0];
+    const dist = Math.round(Math.hypot(q.x - state.pos.x, q.z - state.pos.z));
+    hud.toast(`GLIDE ${dist} m → RUSTSPIRE BEACON · ${GLIDE_SPEED} m/s`, 9999);
+    const coverToast = document.getElementById('toast');
+    coverToast.style.top = 'auto'; coverToast.style.bottom = '182px';
   } else if (id === '2') {
-    set(200, groundHeight(200, 152), 152, 1.45, 0.18, 8.2, -3, 11.4, 'clear', 'Sea breeze', 3,
-      "Ask Tomas about the lost shards", 'idle', 100, 'saltglass');
+    set(203, groundHeight(203, 151), 151, -2.35, 0.2, 7.0, -3.4, 16.6, 'clear', 'Sea breeze', 3,
+      'Mara pays +40 Brass for the shards', 'walk', 100, 'saltglass');
+    state.hideMarker = true;
     hud.setShop(true, buyItem);
-    hud.setPrompt('Talk to Mara');
+    hud.setPrompt('Talk to Mara the Harbormaster');
   } else if (id === '3') {
     const z = ZIPLINES[1];
-    set(z.ax + (z.bx - z.ax) * 0.34, z.ay + (z.by - z.ay) * 0.34 - 4.6, z.az + (z.bz - z.az) * 0.34, Math.atan2(z.bx - z.ax, z.bz - z.az), 0.16, 9.5, -3.2,
-      17.3, 'dust', 'Dust storm', 2, 'Ride the Canyon Line', 'zipline', 48, 'rustspire');
-    hud.toast('◆ Sunshard found! 17/24', 9999);
+    const p = ziplinePoint(z, 0.45, new THREE.Vector3());
+    set(p.x, p.y, p.z, ziplineYaw(z), 0.1, 8.6, 4.6,
+      16.8, 'dust', 'Dust storm', 2, 'Ride the Canyon Line to the Broken Arch', 'zipline', 48, 'rustspire');
+    state.hideMarker = true;
+    document.getElementById('quest').style.display = 'none';
+    player.shards = 18; player.brass = 263; // the toast below is the receipt
+    hud.toast('◆ +1 SUNSHARD 18/24 · +15 Brass', 9999);
+    const toastEl = document.getElementById('toast');
+    toastEl.style.left = '69%'; toastEl.style.top = '104px';
+    hud.setRoutePanel(canyonRouteChoices());
+    const bannerEl = document.getElementById('banner');
+    bannerEl.style.left = '69%'; bannerEl.style.bottom = '150px';
   } else if (id === '4') {
-    set(24, groundHeight(24, -238), -238, Math.PI - 0.18, 0.18, 10, -5, 21.6, 'snow', 'Snowfall', 1,
-      'Light the last beacon under the aurora', 'idle', 100, 'frostbell');
+    set(44, groundHeight(44, -222), -222, -2.6, 0.12, 8.0, -2.2, 19.3, 'snow', 'Snowfall', 1,
+      'Light the last beacon under the aurora', 'walk', 100, 'frostbell');
+    state.hideMarker = true;
+    player.shards = 18; player.brass = 263;
     hud.setAtlas(true, state.pos);
-    hud.setPrompt('Light the Frostbell Beacon');
+    hud.setPrompt('Light the Frostbell Beacon · +60 Brass');
   }
 }
 
@@ -350,7 +367,7 @@ function frame(nowMs) {
   // Project the quest marker.
   const q = QUESTS[hud.questIndex];
   const markerV = new THREE.Vector3(q.x, groundHeight(q.x, q.z) + 13, q.z).project(camera);
-  const marker = markerV.z < 1 && Math.abs(markerV.x) < 0.94 && Math.abs(markerV.y) < 0.9
+  const marker = !state.hideMarker && markerV.z < 1 && Math.abs(markerV.x) < 0.94 && Math.abs(markerV.y) < 0.9
     ? { x: (markerV.x * 0.5 + 0.5) * innerWidth, y: Math.max(122, (-markerV.y * 0.5 + 0.5) * innerHeight) } : null;
   hud.updateHud({ pos: state.pos, yaw: mouse.yaw, hour: state.hour, weatherLabel: state.weatherLabel, mode: state.mode, questVerb: state.questVerb, marker });
   renderer.render(scene, camera);

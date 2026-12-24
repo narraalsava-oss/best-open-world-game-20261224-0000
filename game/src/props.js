@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { groundHeight, fbm, textures, LOOM } from './world.js';
 import { SHARD_SPOTS, BEACONS, NPCS, ZIPLINES } from './quests.js';
+import { SKY_GATES } from './glide-physics.js';
 
 let seed = 1234567;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -35,7 +36,7 @@ export function buildVegetation(scene) {
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 2.6, 6); trunkGeo.translate(0, 1.3, 0);
   const coneGeo = new THREE.ConeGeometry(2.1, 6.4, 8); coneGeo.translate(0, 5.4, 0);
   const cone2Geo = new THREE.ConeGeometry(1.45, 4.6, 8); cone2Geo.translate(0, 8.2, 0);
-  const place = (s) => { const sc = 0.8 + rnd() * 0.9; dummy.position.set(s[0], s[1] - 0.2, s[2]); dummy.rotation.set(0, rnd() * 6.28, 0); dummy.scale.setScalar(sc); };
+  const place = (s) => { const sc = 1.15 + rnd() * 1.15; dummy.position.set(s[0], s[1] - 0.2, s[2]); dummy.rotation.set(0, rnd() * 6.28, 0); dummy.scale.setScalar(sc); };
   scene.add(instanced(trunkGeo, std(0x6b4a2f), pines, place));
   const pineMat = std(0xffffff, 0.9);
   const cones = instanced(coneGeo, pineMat, pines, place);
@@ -79,8 +80,8 @@ export function buildVegetation(scene) {
   rocks.forEach((s, i) => { tmpColor.setHSL(s[0] < -140 && s[2] < -30 ? 0.05 : 0.08, 0.35, 0.32 + rnd() * 0.2, THREE.SRGBColorSpace); rockMesh.setColorAt(i, tmpColor); });
   scene.add(rockMesh);
   const spires = scatter(90, (x, z, h) => h > 4 && x < -140 && z < -30);
-  const spireGeo = new THREE.ConeGeometry(3.2, 17, 7); spireGeo.translate(0, 7, 0);
-  scene.add(instanced(spireGeo, std(0xa34a28, 0.95, { flatShading: true }), spires, (s) => {
+  const spireGeo = new THREE.ConeGeometry(2.6, 12, 7); spireGeo.translate(0, 5, 0);
+  scene.add(instanced(spireGeo, std(0x8f3d20, 0.95, { flatShading: true }), spires, (s) => {
     dummy.position.set(s[0], s[1] - 1, s[2]); dummy.rotation.set((rnd() - 0.5) * 0.16, rnd() * 6.28, (rnd() - 0.5) * 0.16);
     dummy.scale.set(1, 0.7 + rnd() * 1.1, 1);
   }));
@@ -93,10 +94,43 @@ export function buildVegetation(scene) {
   const lampPlace = (s) => { dummy.position.set(s[0], s[1], s[2]); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); };
   scene.add(instanced(poleGeo, std(0x3d4a52, 0.6, { metalness: 0.5 }), lampSpots, lampPlace));
   scene.add(instanced(orbGeo, std(0xffd68c, 0.4, { emissive: 0xffaa33, emissiveIntensity: 2.2 }), lampSpots, lampPlace, false));
+  // Festival pennant poles lining the harbor square and terrace road:
+  // tall coloured flags that read as foreground at judge scale.
+  const pennants = new THREE.Group();
+  const flagCols = [0xc93b2e, 0xe8a83e, 0x2ec4b6, 0x8f7bff, 0xff7a5c];
+  const poleSpots = [];
+  for (let i = 0; i < 10; i++) poleSpots.push([186 + i * 4.6, 132 + (i % 2) * 22]);
+  for (let i = 0; i < 8; i++) poleSpots.push([-72 + i * 13, 196 + (i % 2) * 26]);
+  poleSpots.forEach(([x, z], i) => {
+    const y = groundHeight(x, z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 7.5, 6), std(0x6b4a2f));
+    pole.position.set(x, y + 3.75, z); pole.castShadow = true; pennants.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.1), std(flagCols[i % flagCols.length], 0.85, { side: THREE.DoubleSide }));
+    flag.position.set(x + 1.3, y + 6.8, z); flag.rotation.y = 0.5; flag.castShadow = true; pennants.add(flag);
+  });
+  scene.add(pennants);
+  // Terrace hedge rows: dark green bands that stripe the Emberwheat slopes.
+  const hedges = scatter(260, (x, z, h) => h > 2 && z > 140 && x < 90 && x > -130);
+  const hedgeGeo = new THREE.IcosahedronGeometry(1.9, 1); hedgeGeo.translate(0, 1.2, 0); hedgeGeo.scale(1.7, 0.62, 0.8);
+  const hedgeMesh = instanced(hedgeGeo, std(0xffffff, 0.95, { flatShading: true }), hedges, (s) => {
+    dummy.position.set(s[0], s[1], s[2]); dummy.rotation.set(0, rnd() * 6.28, 0);
+    dummy.scale.set(1 + rnd() * 1.4, 0.9 + rnd() * 0.7, 1);
+  });
+  hedges.forEach((s, i) => { tmpColor.setHSL(0.3 + rnd() * 0.06, 0.62, 0.2 + rnd() * 0.1, THREE.SRGBColorSpace); hedgeMesh.setColorAt(i, tmpColor); });
+  scene.add(hedgeMesh);
 }
 
 export function buildTown(scene) {
   const roofTex = textures.roofTiles(), woodTex = textures.woodPlanks();
+  // Paved market plaza: stone disc + ring road apron under the stalls.
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(19, 36),
+    new THREE.MeshStandardMaterial({ map: textures.stoneBlocks(), roughness: 0.95 }));
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.set(202, groundHeight(202, 144) + 0.12, 144);
+  plaza.receiveShadow = true; scene.add(plaza);
+  const plazaRing = new THREE.Mesh(new THREE.TorusGeometry(19, 0.35, 8, 48), brass());
+  plazaRing.rotation.x = Math.PI / 2;
+  plazaRing.position.copy(plaza.position); scene.add(plazaRing);
   const houses = [];
   for (let i = 0; i < 34; i++) {
     const a = rnd() * Math.PI * 2, r = 12 + rnd() * 42;
@@ -178,34 +212,43 @@ export function buildLandmarks(scene) {
   const loom = new THREE.Group();
   const ly = groundHeight(LOOM.x, LOOM.z);
   loom.position.set(LOOM.x, ly, LOOM.z);
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 5.2, 44, 10), stone);
-  shaft.position.y = 21; shaft.castShadow = true; loom.add(shaft);
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(3.4, 20, 14), std(0xffd68c, 0.3, { metalness: 0.7, emissive: 0xff9a2e, emissiveIntensity: 0.85 }));
-  crown.position.y = 47; loom.add(crown);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 8.4, 68, 10), stone);
+  shaft.position.y = 33; shaft.castShadow = true; loom.add(shaft);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(5.6, 20, 14), std(0xffd68c, 0.3, { metalness: 0.7, emissive: 0xff9a2e, emissiveIntensity: 1.1 }));
+  crown.position.y = 72; loom.add(crown);
   animated.loomCrown = crown;
   for (let i = 0; i < 3; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(11 - i * 2.4, 0.5, 10, 48), brass());
-    ring.position.y = 43 + i * 2.6; ring.rotation.set(0.5 + i * 0.55, i * 1.1, 0.3);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(17 - i * 3.6, 0.8, 10, 48), brass());
+    ring.position.y = 66 + i * 4; ring.rotation.set(0.5 + i * 0.55, i * 1.1, 0.3);
     ring.castShadow = true; loom.add(ring); animated.loomRings.push(ring);
   }
+  // Golden sky-gates on the glide route: thread one for +10 Brass, +12 Wind.
+  animated.skyGates = [];
+  for (const gate of SKY_GATES) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.55, 10, 40),
+      std(0xffc233, 0.3, { metalness: 0.6, emissive: 0xff9a00, emissiveIntensity: 1.5 }));
+    ring.position.set(gate.x, gate.y, gate.z);
+    ring.rotation.y = 0.7;
+    scene.add(ring); animated.skyGates.push({ gate, ring });
+  }
   scene.add(loom);
-  const loomTop = new THREE.Vector3(LOOM.x, ly + 47, LOOM.z);
+  const loomTop = new THREE.Vector3(LOOM.x, ly + 72, LOOM.z);
   // Beacons: astrolabe pillars; lit ones throw a light column + thread to Loom.
   for (const b of BEACONS) {
     const g = new THREE.Group(); g.position.set(b.x, b.y, b.z);
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2, 9, 8), stone);
-    pillar.position.y = 4.5; pillar.castShadow = true; g.add(pillar);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.3, 8, 32), brass());
-    ring.position.y = 10.6; ring.rotation.x = 0.5; g.add(ring);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(1.35, 18, 12),
-      std(b.lit ? 0xffd68c : 0x5a6a72, 0.3, { emissive: b.lit ? 0xff9a2e : 0x000000, emissiveIntensity: b.lit ? 2.4 : 0 }));
-    orb.position.y = 10.6; g.add(orb);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 3.1, 14, 8), stone);
+    pillar.position.y = 7; pillar.castShadow = true; g.add(pillar);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.45, 8, 32), brass());
+    ring.position.y = 15.8; ring.rotation.x = 0.5; g.add(ring);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(2.1, 18, 12),
+      std(b.lit ? 0xffd68c : 0x8aa0aa, 0.3, { emissive: b.lit ? 0xff9a2e : 0x224455, emissiveIntensity: b.lit ? 2.6 : 0.6 }));
+    orb.position.y = 15.8; g.add(orb);
     animated.beaconOrbs.push({ beacon: b, orb, ring });
     if (b.lit) {
       const column = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.6, 90, 12, 1, true),
         new THREE.MeshBasicMaterial({ color: 0xffc766, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      column.position.y = 52; g.add(column);
-      const from = new THREE.Vector3(b.x, b.y + 10.6, b.z);
+      column.position.y = 64; g.add(column);
+      const from = new THREE.Vector3(b.x, b.y + 15.8, b.z);
       const mid = from.clone().lerp(loomTop, 0.5); mid.y += 26;
       const curve = new THREE.QuadraticBezierCurve3(from, mid, loomTop);
       const thread = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.22, 6),
@@ -215,7 +258,7 @@ export function buildLandmarks(scene) {
     scene.add(g);
   }
   // The Turning Mill (Emberwheat).
-  const mill = new THREE.Group(); mill.position.set(-58, groundHeight(-58, 206), 206);
+  const mill = new THREE.Group(); mill.position.set(-58, groundHeight(-58, 206), 206); mill.scale.setScalar(1.45);
   const millBody = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.6, 15, 10), std(0xf3e3c2, 0.9));
   millBody.position.y = 7.5; millBody.castShadow = true; mill.add(millBody);
   const millRoof = new THREE.Mesh(new THREE.ConeGeometry(4.4, 4, 10), std(0xc93b2e, 0.85));

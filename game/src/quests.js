@@ -1,7 +1,10 @@
 // quests.js — every countable system in one ledger: 24 Sunshards, 5 Beacons,
-// 8 quests, 6 named NPCs, 12 landmarks, the 6-item harbor shop. Counts in the
-// HUD come from here, so the numbers on screen are the numbers in the world.
+// 8 quests, 6 named NPCs, 12 landmarks. Counts in the HUD come from here, so
+// the numbers on screen are the numbers in the world. Priced systems live in
+// harbor-economy.js, cable routes in zipline-routes.js (re-exported below).
 import { groundHeight, DISTRICTS } from './world.js';
+export { SHOP_ITEMS, REWARDS } from './harbor-economy.js';
+export { ZIPLINES } from './zipline-routes.js';
 
 export const SHARD_SPOTS = [
   [-30, 196], [-72, 238], [18, 252], [-8, 168],            // Emberwheat
@@ -42,31 +45,16 @@ export const NPCS = [
     lines: ['When the Frostbell beacon lights, the aurora writes the last page of the atlas.', 'The Loom threads point true. Follow a light thread and you cannot be lost.'] },
 ].map(n => ({ ...n, y: groundHeight(n.x, n.z), homeX: n.x, homeZ: n.z, phase: Math.random() * 9 }));
 
-export const SHOP_ITEMS = [
-  { name: 'Canvas Wing+', desc: 'Glider drains 40% less Wind', price: 180, key: 'wing' },
-  { name: 'Climbing Gloves', desc: 'Climb steep rock, half stamina', price: 120, key: 'gloves' },
-  { name: 'Storm Lantern', desc: 'Your light pushes back night', price: 90, key: 'lantern' },
-  { name: 'Map Ink', desc: 'Atlas reveals every landmark', price: 60, key: 'ink' },
-  { name: 'Sailcloth+', desc: 'Skiff sails 35% faster', price: 150, key: 'sail' },
-  { name: 'Wind Charm', desc: '+30 max Wind and stamina', price: 200, key: 'charm' },
-];
-
 export const QUESTS = [
   { kind: 'MAIN QUEST', title: 'Light the Rustspire Beacon', x: -196, z: -104, done: false },
   { kind: 'MAIN QUEST', title: 'Light the Frostbell Beacon', x: 26, z: -252, done: false },
   { kind: 'MAIN QUEST', title: 'Reach the Broken Arch', x: -204, z: -96, done: false },
-  { kind: 'SIDE QUEST', title: "The Miller's Lost Shards · 2/3", x: -52, z: 200, done: false },
+  { kind: 'SIDE QUEST', title: "The Miller's Lost Shards", x: -52, z: 200, done: false },
   { kind: 'SIDE QUEST', title: 'Sail the Ring to Saltglass', x: 238, z: 176, done: false },
   { kind: 'SIDE QUEST', title: 'Climb the Hollow Elder', x: -198, z: 88, done: false },
   { kind: 'MAIN QUEST', title: 'Gather Sunshards for the Loom', x: 0, z: -15, done: false },
   { kind: 'SIDE QUEST', title: 'Hear the Icebell Ring', x: 18, z: -216, done: false },
 ];
-
-export const ZIPLINES = [
-  { name: 'Canopy Line', ax: -198, az: 88, bx: -168, bz: 118 },
-  { name: 'Canyon Line', ax: -238, az: -128, bx: -196, bz: -92 },
-  { name: 'Summit Line', ax: 8, az: -238, bx: 44, bz: -196 },
-].map(z => ({ ...z, ay: groundHeight(z.ax, z.az) + 14, by: groundHeight(z.bx, z.bz) + 3 }));
 
 export const player = {
   level: 7, hp: 84, hpMax: 100, stamina: 62, staminaMax: 100, xp: 1240,
