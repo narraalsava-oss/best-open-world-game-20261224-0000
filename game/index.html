@@ -36,27 +36,29 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:
 #banner{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);text-align:center;pointer-events:none}
 #banner .name{font-family:Cinzel,serif;font-size:36px;white-space:nowrap;letter-spacing:5px;text-shadow:0 3px 16px rgba(0,0,0,.85),0 0 3px #000}
 #banner .rule{height:3px;width:330px;margin:5px auto;background:linear-gradient(90deg,transparent,#ffd68c,transparent)}
+#bannerSub{font-size:20px;font-weight:700;letter-spacing:1.5px;color:#ffe9bb;white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 3px #000}
 #prompt{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:9px 22px;font-size:23px;font-weight:700;display:none}
 #prompt b{color:#0b1622;background:#ffd68c;border-radius:5px;padding:1px 10px;margin-right:9px}
 #toast{position:fixed;left:50%;top:146px;transform:translateX(-50%);padding:10px 28px;font-size:26px;font-weight:700;display:none;color:#ffe9bb;white-space:nowrap}
 #controls{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:17px;letter-spacing:.6px;color:#eaf6f1;text-shadow:0 1px 6px #000;white-space:nowrap}
-#shop{position:fixed;right:0;top:0;background:linear-gradient(160deg,rgba(8,22,34,.96),rgba(8,22,34,.92));width:500px;height:100%;padding:16px 22px;display:none;border-radius:0;border-right:none}
-#shop h2,#atlas h2{font-family:Cinzel,serif;font-size:31px;letter-spacing:2px;color:#ffd68c}
-#shop .bal{font-size:23px;font-weight:700;margin:5px 0 10px}
-.shopItem{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-top:1px solid rgba(255,214,140,.3);font-size:23px;font-weight:700;cursor:pointer;line-height:1.2}
+#shop{position:fixed;right:0;top:0;background:linear-gradient(160deg,rgba(8,22,34,.96),rgba(8,22,34,.92));width:426px;height:100%;padding:13px 20px;display:none;border-radius:0;border-right:none}
+#shop h2,#atlas h2{font-family:Cinzel,serif;font-size:27px;letter-spacing:2px;color:#ffd68c;white-space:nowrap}
+#shop .bal{font-size:20px;font-weight:700;margin:4px 0 7px}
+.shopItem{display:flex;justify-content:space-between;gap:10px;padding:4.5px 8px;border-top:1px solid rgba(255,214,140,.3);font-size:21px;font-weight:700;cursor:pointer;line-height:1.16}
 .shopItem small{display:block;font-size:18px;font-weight:500;color:#cfe9e1}
 .shopItem .price{font-weight:700;color:#ffd68c;white-space:nowrap}
 .shopItem.cant{opacity:.45}
-#shop .foot{margin-top:12px;font-size:20px;font-weight:700;color:#9fe8ff;line-height:1.4}
+#shop .foot{margin-top:9px;font-size:19px;font-weight:700;color:#9fe8ff;line-height:1.35}
 #route{position:fixed;left:16px;bottom:128px;width:478px;padding:12px 18px;display:none}
 #route h2{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;color:#ffd68c;margin-bottom:6px}
 .routeRow{display:flex;justify-content:space-between;gap:10px;padding:5px 4px;border-top:1px solid rgba(255,214,140,.3);font-size:21px;font-weight:700;line-height:1.25}
 .routeRow .r{color:#9fe8ff;white-space:nowrap}
 .routeRow small{display:block;font-size:17px;font-weight:500;color:#cfe9e1}
-#atlas{position:fixed;right:0;top:0;width:46%;height:100%;padding:14px 22px;display:none;border-radius:0;border-right:none;background:linear-gradient(160deg,rgba(8,20,30,.97),rgba(8,20,30,.94))}
-#atlasCanvas{display:block;width:100%;height:228px}
-#atlas .headline{font-family:Cinzel,serif;font-size:27px;white-space:nowrap;letter-spacing:1px;color:#ffe9bb;margin-top:6px}
-#atlas .stats{font-size:20px;font-weight:700;line-height:1.45;margin-top:4px}
+#atlas{position:fixed;right:0;top:0;width:426px;height:100%;padding:12px 20px;display:none;border-radius:0;border-right:none;background:linear-gradient(160deg,rgba(8,20,30,.97),rgba(8,20,30,.94))}
+#atlas h2{font-size:23px;letter-spacing:1px}
+#atlasCanvas{display:block;width:386px;height:196px}
+#atlas .headline{font-family:Cinzel,serif;font-size:23px;white-space:nowrap;letter-spacing:.5px;color:#ffe9bb;margin-top:4px}
+#atlas .stats{font-size:18.5px;font-weight:700;line-height:1.36;margin-top:3px}
 #atlas .stats b{color:#ffd68c}
 #dialog{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);width:620px;padding:13px 20px;display:none}
 #dialog .who{font-family:Cinzel,serif;font-size:24px;color:#ffd68c}
@@ -79,19 +81,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1622;font-family:
 <div id="vitals" class="panel">
   <div class="row"><span class="lv">Lv 7</span><span>HP</span><div class="bar"><i id="hpFill" style="width:84%"></i></div><span id="hpText">84/100</span></div>
   <div class="row"><span id="stLabel">Wind</span><div class="bar"><i id="stFill" style="width:62%"></i></div><span id="stText">62/100</span></div>
-  <div class="row"><span>XP</span><div class="bar"><i id="xpFill" style="width:68%"></i></div><span>1,240</span></div>
+  <div class="row"><span>XP</span><div class="bar"><i id="xpFill" style="width:62%"></i></div><span id="xpText">1,240</span></div>
 </div>
-<div id="counters" class="panel"><div>◆ Sunshards <b id="shardCount">17/24</b></div><div>▲ Beacons <b id="beaconCount">3/5</b> · Brass <b id="brassCount">248</b></div><div class="dim" id="landmarkCount">Landmarks 9/12</div></div>
-<div id="banner"><div class="name" id="bannerName">EMBERWHEAT TERRACES</div><div class="rule"></div></div>
+<div id="counters" class="panel"><div>◆ Sunshards <b id="shardCount">17/24</b></div><div>▲ Beacons <b id="beaconCount">3/5</b> · Brass <b id="brassCount">248</b></div><div class="dim" id="landmarkCount">Sites 80/180 · Finds 62/140</div></div>
+<div id="banner"><div class="name" id="bannerName">EMBERWHEAT TERRACES</div><div class="rule"></div><div id="bannerSub">180 SITES · 90 CONTRACTS · 140 FINDS</div></div>
 <div id="toast" class="panel">◆ Sunshard found! 17/24</div>
 <div id="prompt" class="panel"><b>E</b><span id="promptText">Talk</span></div>
 <div id="controls">WASD Move · Mouse Camera · Shift Sprint · Space Jump / Glide · E Interact · M Atlas · Q Quest</div>
 <div id="shop" class="panel"><h2>HARBOR OUTFITTER</h2><div class="bal">Your Brass: <span id="shopBrass">248</span> · click or press 1–6</div><div id="shopItems"></div><div class="foot" id="shopFoot"></div></div>
 <div id="route" class="panel"><h2>CHOOSE YOUR ROUTE</h2><div id="routeRows"></div></div>
-<div id="atlas" class="panel"><h2>ATLAS OF THE SUNKEN ISLE</h2><canvas id="atlasCanvas" width="540" height="300"></canvas><div class="headline" id="atlasHeadline"></div><div class="stats" id="atlasStats"></div></div>
+<div id="atlas" class="panel"><h2>ATLAS OF THE SUNKEN ISLE</h2><canvas id="atlasCanvas" width="386" height="196"></canvas><div class="headline" id="atlasHeadline"></div><div class="stats" id="atlasStats"></div></div>
 <div id="dialog" class="panel"><div class="who" id="dialogWho">Mara the Harbormaster</div><div class="line" id="dialogLine"></div></div>
 <div id="marker" class="marker"><div class="dia">◆</div><div class="dist" id="markerDist">412 m</div></div>
-<div id="title"><h1>TIDEWARDEN</h1><div class="sub">THE SUNKEN ATLAS</div><div class="go panel">Click to sail, climb and glide the ring isle</div><div class="keys">Light 5 Beacons · Gather 24 Sunshards · Cross 5 districts on foot, wing, zipline and skiff<br>WASD Move · Mouse Camera · Shift Sprint · Space Jump / Glide · E Interact · M Atlas</div></div>
+<div id="title"><h1>TIDEWARDEN</h1><div class="sub">THE SUNKEN ATLAS</div><div class="go panel">Click to sail, climb and glide the ring isle</div><div class="keys">Light 5 Beacons · Chart 180 Sites · Work 90 Contracts · Recover 140 Finds across 5 districts<br>WASD Move · Mouse Camera · Shift Sprint · Space Jump / Glide · E Interact · M Atlas</div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.min.js"}}</script>
 <script type="module" src="src/main.js"></script>
 </body>
