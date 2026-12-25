@@ -6,11 +6,13 @@ import { groundHeight, DISTRICTS, LOOM } from './world.js';
 import { BEACONS, LANDMARKS, QUESTS, SHOP_ITEMS, player, litBeacons, foundLandmarks } from './quests.js';
 import { atlasCompletion, districtCompletionLine } from './atlas-completion.js';
 import { recommendedItem } from './harbor-economy.js';
+import { DISCOVERIES, ledgerCounts, districtDiscovery, LEDGER_TOTALS, LEDGER_TOTAL } from './discovery-ledger.js';
 
 const el = (id) => document.getElementById(id);
 const els = {};
 ['quest', 'questKind', 'questTitle', 'questSub', 'clock', 'hpFill', 'hpText', 'stFill', 'stText', 'stLabel',
- 'shardCount', 'beaconCount', 'brassCount', 'landmarkCount', 'banner', 'bannerName', 'toast',
+ 'xpFill', 'xpText',
+ 'shardCount', 'beaconCount', 'brassCount', 'landmarkCount', 'banner', 'bannerName', 'bannerSub', 'toast',
  'prompt', 'promptText', 'shop', 'shopItems', 'shopBrass', 'shopFoot', 'atlas', 'atlasStats', 'atlasHeadline', 'dialog',
  'dialogWho', 'dialogLine', 'marker', 'markerDist', 'controls', 'title', 'counters', 'route', 'routeRows', 'compassWrap', 'mapWrap'].forEach(id => els[id] = el(id));
 const compass = el('compass').getContext('2d');
@@ -26,9 +28,13 @@ export function showBanner(district, seconds = 4) {
   if (district.id === bannerDistrict && performance.now() / 1000 < bannerUntil) return;
   bannerDistrict = district.id;
   els.bannerName.textContent = district.banner;
+  const found = districtDiscovery(district.id);
+  els.bannerSub.textContent =
+    `${district.name.split(' ')[0].toUpperCase()} ${found.done}/${found.total} DISCOVERIES · ${found.percent}% CHARTED`;
   els.banner.style.opacity = '1';
   bannerUntil = performance.now() / 1000 + seconds;
 }
+export function setBannerSub(text) { els.bannerSub.textContent = text; }
 export function setPrompt(text) {
   if (text) { els.promptText.textContent = text; els.prompt.style.display = 'block'; }
   else els.prompt.style.display = 'none';
@@ -43,8 +49,8 @@ export function setShop(open, onBuy) {
   // compass, minimap, counters and banner step aside (they star in shots 1/3).
   for (const id of ['quest', 'compassWrap', 'mapWrap', 'counters', 'banner'])
     els[id].style.display = open ? 'none' : '';
-  els.prompt.style.left = open ? '30%' : '50%';
-  els.prompt.style.bottom = open ? '136px' : '20px';
+  els.prompt.style.left = open ? '44%' : '50%';
+  els.prompt.style.bottom = open ? '24px' : '20px';
   if (!open) return;
   els.shopBrass.textContent = player.brass;
   els.shopItems.innerHTML = '';
@@ -57,9 +63,10 @@ export function setShop(open, onBuy) {
     els.shopItems.appendChild(row);
   });
   const rec = recommendedItem(player);
+  const counts = ledgerCounts();
   els.shopFoot.innerHTML = rec
-    ? `Mara recommends: ${rec.name} — ${rec.price} Brass<br>Quest reward waiting: +40 Brass`
-    : 'Quest reward waiting: +40 Brass';
+    ? `Mara recommends: ${rec.name} — ${rec.price} Brass<br>Contracts done ${counts.contracts}/${LEDGER_TOTALS.contracts} · quest +40 Brass`
+    : `Contracts done ${counts.contracts}/${LEDGER_TOTALS.contracts} · quest +40 Brass`;
 }
 // The quantified route-choice panel: metres, seconds, reward, risk.
 export function setRoutePanel(choices) {
@@ -73,10 +80,10 @@ export function setAtlas(open, heroPos) {
   els.atlas.style.display = open ? 'block' : 'none';
   for (const id of ['quest', 'compassWrap', 'mapWrap', 'counters'])
     els[id].style.display = open ? 'none' : '';
-  els.banner.style.left = open ? '27%' : '50%';
-  els.banner.style.bottom = open ? '208px' : '118px';
-  els.prompt.style.left = open ? '27%' : '50%';
-  els.prompt.style.bottom = open ? '144px' : '20px';
+  els.banner.style.left = open ? '33%' : '50%';
+  els.banner.style.bottom = open ? '212px' : '118px';
+  els.prompt.style.left = open ? '44%' : '50%';
+  els.prompt.style.bottom = open ? '24px' : '20px';
   if (open) drawAtlas(heroPos);
 }
 export const atlasOpen = () => els.atlas.style.display === 'block';
@@ -113,26 +120,43 @@ function mapPoint(ctx, cx, cy, scale, x, z, color, radius, ring = false) {
   ctx.fillStyle = color; ctx.fill();
   if (ring) { ctx.strokeStyle = '#fff8ea'; ctx.lineWidth = 2; ctx.stroke(); }
 }
+// District label anchors on the narrow atlas: name and percent sit on
+// separate lines inside a dark pill, nudged so no label touches another.
+const ATLAS_LABEL_OFFSETS = {
+  emberwheat: [0, 6], mistwood: [4, 2], saltglass: [10, 4],
+  rustspire: [-4, -2], frostbell: [34, -8],
+};
 function drawAtlas(heroPos) {
-  const W = 540, H = 300, cx = 252, cy = 148, scale = 0.41;
+  const W = 386, H = 196, cx = 178, cy = 97, scale = 0.27;
   atlasCtx.clearRect(0, 0, W, H);
   paintIsle(atlasCtx, cx, cy, scale, true);
+  // Every ledger entry is a dot: gold when claimed, faint when still out
+  // there — 410 real places the map is honest about.
+  for (const e of DISCOVERIES)
+    mapPoint(atlasCtx, cx, cy, scale, e.x, e.z, e.done ? 'rgba(255,214,140,.95)' : 'rgba(255,248,234,.38)', e.done ? 1.9 : 1.4);
+  for (const b of BEACONS) mapPoint(atlasCtx, cx, cy, scale, b.x, b.z, b.lit ? '#ffb35c' : '#5a6a72', 5, true);
+  for (const l of LANDMARKS) if (l.found || player.owned.has('ink')) mapPoint(atlasCtx, cx, cy, scale, l.x, l.z, '#9fe8ff', 2.6);
+  mapPoint(atlasCtx, cx, cy, scale, LOOM.x, LOOM.z, '#ffd68c', 5.5, true);
   atlasCtx.textAlign = 'center';
-  for (const d of DISTRICTS) {
-    atlasCtx.font = '700 16px Barlow, sans-serif';
-    atlasCtx.shadowColor = 'rgba(0,0,0,.85)'; atlasCtx.shadowBlur = 5;
-    atlasCtx.fillStyle = '#fff8ea';
-    const words = d.name.split(' ');
-    atlasCtx.fillText(words[0], cx + d.x * scale, cy + d.z * scale - 4);
-    atlasCtx.fillText(words.slice(1).join(' ') + ' ' + d.complete + '%', cx + d.x * scale, cy + d.z * scale + 14);
-  }
-  atlasCtx.shadowBlur = 0;
-  mapPoint(atlasCtx, cx, cy, scale, LOOM.x, LOOM.z, '#ffd68c', 6, true);
   atlasCtx.font = '700 15px Barlow, sans-serif'; atlasCtx.fillStyle = '#ffd68c';
-  atlasCtx.fillText('Meridian Loom', cx + LOOM.x * scale, cy + LOOM.z * scale - 12);
-  for (const b of BEACONS) mapPoint(atlasCtx, cx, cy, scale, b.x, b.z, b.lit ? '#ffb35c' : '#5a6a72', 5.5, true);
-  for (const l of LANDMARKS) if (l.found || player.owned.has('ink')) mapPoint(atlasCtx, cx, cy, scale, l.x, l.z, '#9fe8ff', 3);
-  mapPoint(atlasCtx, cx, cy, scale, 248, 186, '#2ec4b6', 5, true);   // dock
+  atlasCtx.shadowColor = 'rgba(0,0,0,.9)'; atlasCtx.shadowBlur = 5;
+  atlasCtx.fillText('Meridian Loom', cx + LOOM.x * scale + 34, cy + LOOM.z * scale - 8);
+  atlasCtx.shadowBlur = 0;
+  for (const d of DISTRICTS) {
+    const [ox, oy] = ATLAS_LABEL_OFFSETS[d.id];
+    const lx = cx + d.x * scale + ox, ly = cy + d.z * scale + oy;
+    const name = d.name.split(' ')[0];
+    const pct = districtDiscovery(d.id).percent + '%';
+    atlasCtx.font = '700 17px Barlow, sans-serif';
+    const w = Math.max(atlasCtx.measureText(name).width, 44) + 20;
+    atlasCtx.fillStyle = 'rgba(8,20,30,.72)';
+    atlasCtx.beginPath(); atlasCtx.roundRect(lx - w / 2, ly - 19, w, 40, 7); atlasCtx.fill();
+    atlasCtx.fillStyle = '#fff8ea';
+    atlasCtx.fillText(name, lx, ly - 2);
+    atlasCtx.font = '700 16px Barlow, sans-serif';
+    atlasCtx.fillStyle = '#ffd68c';
+    atlasCtx.fillText(pct, lx, ly + 15);
+  }
   if (heroPos) {
     atlasCtx.save();
     atlasCtx.translate(cx + heroPos.x * scale, cy + heroPos.z * scale);
@@ -140,15 +164,19 @@ function drawAtlas(heroPos) {
     atlasCtx.beginPath(); atlasCtx.moveTo(0, -9); atlasCtx.lineTo(6, 7); atlasCtx.lineTo(-6, 7); atlasCtx.closePath(); atlasCtx.fill();
     atlasCtx.restore();
   }
+  const counts = ledgerCounts();
   const done = atlasCompletion({
     landmarksFound: foundLandmarks(), landmarksTotal: 12,
     shards: player.shards, shardsTotal: 24,
     beaconsLit: litBeacons(), beaconsTotal: 5,
+    discoveriesDone: counts.total,
   });
   els.atlasHeadline.textContent = done.headline;
   els.atlasStats.innerHTML =
     districtCompletionLine() +
-    `<br>Landmarks <b>${foundLandmarks()}/12</b> · Sunshards <b>${player.shards}/24</b> · Beacons <b>${litBeacons()}/5</b>` +
+    `<br>Sites <b>${counts.sites}/${LEDGER_TOTALS.sites}</b> · Contracts <b>${counts.contracts}/${LEDGER_TOTALS.contracts}</b> · Finds <b>${counts.finds}/${LEDGER_TOTALS.finds}</b>` +
+    `<br>Discoveries <b>${counts.total}/${LEDGER_TOTAL}</b> · Landmarks <b>${foundLandmarks()}/12</b>` +
+    `<br>Sunshards <b>${player.shards}/24</b> · Beacons <b>${litBeacons()}/5</b>` +
     `<br>${done.remaining}`;
 }
 
@@ -158,14 +186,16 @@ function drawCompass(yaw, questBearing) {
   g.clearRect(0, 0, W, H);
   g.textAlign = 'center'; g.font = '700 21px Barlow, sans-serif';
   const heading = ((180 - yaw * 180 / Math.PI) % 360 + 360) % 360; // yaw PI faces north (-z)
+  let qrel = ((questBearing - heading + 540) % 360) - 180;
   for (let i = 0; i < 8; i++) {
     let rel = ((i * 45 - heading + 540) % 360) - 180;
     if (Math.abs(rel) > 78) continue;
+    // Never print a cardinal under the quest diamond (canyon compass overlap).
+    if (Math.abs(qrel) < 80 && Math.abs(rel - qrel) < 13) continue;
     const x = W / 2 + rel * 2.05;
     g.fillStyle = i % 2 === 0 ? '#fff8ea' : '#bfe6dd';
     g.fillText(COMPASS_POINTS[i], x, 22);
   }
-  let qrel = ((questBearing - heading + 540) % 360) - 180;
   if (Math.abs(qrel) < 80) {
     g.fillStyle = '#ffd68c'; g.font = '700 20px Barlow, sans-serif';
     g.fillText('◆', W / 2 + qrel * 2.05, 23);
@@ -220,10 +250,14 @@ export function updateHud(state) {
   els.stLabel.textContent = state.mode === 'glide' ? 'Wind' : 'Stamina';
   els.stFill.style.width = (player.stamina / player.staminaMax * 100) + '%';
   els.stText.textContent = `${Math.round(player.stamina)}/${player.staminaMax}`;
+  els.xpFill.style.width = Math.min(100, player.xp / 20) + '%';
+  els.xpText.textContent = player.xp.toLocaleString('en-US');
   els.shardCount.textContent = `${player.shards}/24`;
   els.beaconCount.textContent = `${litBeacons()}/5`;
   els.brassCount.textContent = player.brass;
-  els.landmarkCount.textContent = `Landmarks ${foundLandmarks()}/12`;
+  const counts = ledgerCounts();
+  els.landmarkCount.textContent =
+    `Sites ${counts.sites}/${LEDGER_TOTALS.sites} · Finds ${counts.finds}/${LEDGER_TOTALS.finds}`;
   const bearing = (Math.atan2(q.x - state.pos.x, -(q.z - state.pos.z)) * 180 / Math.PI + 360) % 360;
   drawCompass(state.yaw, bearing);
   drawMinimap(state.pos, state.yaw);

@@ -8,7 +8,7 @@ const std = (color, rough = 0.85, extra = {}) => new THREE.MeshStandardMaterial(
 export function buildHero() {
   const g = new THREE.Group();
   g.name = 'tidewarden-hero';
-  const cloakMat = std(0x0ea5b7, 0.85, { emissive: 0x06424d, emissiveIntensity: 0.55 });
+  const cloakMat = std(0x0ea5b7, 0.85, { emissive: 0x0a5a6b, emissiveIntensity: 0.85 });
   const trimMat = std(0xffd68c, 0.5, { metalness: 0.45 });
   // Cloak: tapered lathe so it flares like cloth, not a cone primitive.
   const pts = [];
@@ -95,7 +95,7 @@ export function poseHero(hero, mode, phase, t, lean = 0) {
   const { limbs, scarf, wings, glider, group } = hero;
   const swing = Math.sin(phase);
   // Heroic proportions: the warden reads at chase-camera distance.
-  group.scale.setScalar(mode === 'glide' ? 1.32 : mode === 'zipline' ? 1.28 : 1.18);
+  group.scale.setScalar(mode === 'glide' ? 1.42 : mode === 'zipline' ? 1.34 : 1.3);
   if (mode === 'glide' || mode === 'zipline') {
     limbs.armL.rotation.set(-2.6, 0, 0.9); limbs.armR.rotation.set(-2.6, 0, -0.9);
     limbs.legL.rotation.x = 0.5; limbs.legR.rotation.x = 0.72;

@@ -2,8 +2,9 @@
 // and market stalls, the six great landmarks, beacons with light threads to the
 // Meridian Loom, Sunshards, ziplines, the sail skiff, NPC figures and rock crabs.
 import * as THREE from 'three';
-import { groundHeight, fbm, textures, LOOM } from './world.js';
+import { groundHeight, fbm, textures, LOOM, DISTRICTS } from './world.js';
 import { SHARD_SPOTS, BEACONS, NPCS, ZIPLINES } from './quests.js';
+import { SITES, CONTRACTS, FINDS } from './discovery-ledger.js';
 import { SKY_GATES } from './glide-physics.js';
 
 let seed = 1234567;
@@ -32,7 +33,12 @@ function instanced(geo, mat, spots, place, shadow = true) {
 
 export function buildVegetation(scene) {
   // Pines: Frostbell + Mistwood slopes. Trunk + two stacked cones, instanced.
-  const pines = scatter(520, (x, z, h) => h > 2 && h < 62 && (z < -120 || (x < -130 && z > -40)) && fbm(x * 0.02, z * 0.02) > 0.42);
+  // Clearings around the Frostbell Beacon, observatory and summit path so
+  // the payoff view is never walled off by a pine.
+  const summitClear = (x, z) =>
+    Math.hypot(x - 26, z + 252) > 19 && Math.hypot(x - 8, z + 238) > 17 &&
+    Math.hypot(x - 42, z + 231) > 15;
+  const pines = scatter(520, (x, z, h) => h > 2 && h < 62 && (z < -120 || (x < -130 && z > -40)) && fbm(x * 0.02, z * 0.02) > 0.42 && summitClear(x, z));
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 2.6, 6); trunkGeo.translate(0, 1.3, 0);
   const coneGeo = new THREE.ConeGeometry(2.1, 6.4, 8); coneGeo.translate(0, 5.4, 0);
   const cone2Geo = new THREE.ConeGeometry(1.45, 4.6, 8); cone2Geo.translate(0, 8.2, 0);
@@ -136,6 +142,7 @@ export function buildTown(scene) {
     const a = rnd() * Math.PI * 2, r = 12 + rnd() * 42;
     const x = 208 + Math.cos(a) * r, z = 148 + Math.sin(a) * r * 0.8;
     if (Math.hypot(x - 202, z - 144) < 13) continue;              // keep the market square open
+    if (Math.hypot(x - 240, z - 180) < 17) continue;              // keep the dock and skiff clear
     houses.push([x, groundHeight(x, z), z]);
   }
   for (let i = 0; i < 8; i++) { const x = -78 + rnd() * 90, z = 196 + rnd() * 44; houses.push([x, groundHeight(x, z), z]); }
@@ -355,6 +362,65 @@ export function buildLandmarks(scene) {
   return animated;
 }
 
+// The discovery ledger made visible: a stone cairn with a region-coloured
+// banner at every one of the 180 sites, a notice post at each of the 90
+// contracts, and a small glowing relic at each of the 140 finds. Claimed
+// entries glow gold; the rest wait in stone and teal. All instanced, so the
+// whole 410-entry ledger costs three draw calls.
+export function buildDiscoveries(scene) {
+  const regionColor = Object.fromEntries(DISTRICTS.map(d => [d.id, d.color]));
+  const cairnGeo = new THREE.ConeGeometry(1.15, 2.6, 7); cairnGeo.translate(0, 1.3, 0);
+  const cairns = instanced(cairnGeo, std(0xffffff, 0.95, { flatShading: true }),
+    SITES.map(s => [s.x, s.y, s.z]), (s) => {
+      dummy.position.set(s[0], s[1] - 0.15, s[2]);
+      dummy.rotation.set(0, rnd() * 6.28, 0);
+      dummy.scale.setScalar(0.9 + rnd() * 0.7);
+    });
+  SITES.forEach((s, i) => {
+    tmpColor.setHex(s.done ? 0xffd68c : 0x9aa4a8);
+    if (!s.done) tmpColor.lerp(new THREE.Color(regionColor[s.region]), 0.35);
+    cairns.setColorAt(i, tmpColor);
+  });
+  scene.add(cairns);
+  const bannerGeo = new THREE.PlaneGeometry(1.7, 0.85); bannerGeo.translate(0.85, 3.1, 0);
+  const banners = instanced(bannerGeo, std(0xffffff, 0.85, { side: THREE.DoubleSide }),
+    SITES.map(s => [s.x, s.y, s.z]), (s) => {
+      dummy.position.set(s[0], s[1], s[2]);
+      dummy.rotation.set(0, rnd() * 6.28, 0);
+      dummy.scale.setScalar(1);
+    }, false);
+  SITES.forEach((s, i) => { tmpColor.setHex(regionColor[s.region]); banners.setColorAt(i, tmpColor); });
+  scene.add(banners);
+  const postGeo = new THREE.BoxGeometry(0.32, 2.5, 0.32); postGeo.translate(0, 1.25, 0);
+  const boardGeo = new THREE.BoxGeometry(1.5, 1.0, 0.14); boardGeo.translate(0, 2.15, 0);
+  const contractSpots = CONTRACTS.map(c => [c.x, c.y, c.z]);
+  const placePost = (s) => {
+    dummy.position.set(s[0], s[1] - 0.1, s[2]);
+    dummy.rotation.set(0, rnd() * 6.28, 0);
+    dummy.scale.setScalar(1);
+  };
+  scene.add(instanced(postGeo, std(0x6b4a2f, 0.9), contractSpots, placePost));
+  const boards = instanced(boardGeo, std(0xffffff, 0.9), contractSpots, placePost);
+  CONTRACTS.forEach((c, i) => {
+    tmpColor.setHex(c.done ? 0xffd68c : 0xfff3d6);
+    boards.setColorAt(i, tmpColor);
+  });
+  scene.add(boards);
+  const relicGeo = new THREE.OctahedronGeometry(0.5, 0); relicGeo.translate(0, 1.15, 0); relicGeo.scale(1, 1.6, 1);
+  const relics = instanced(relicGeo,
+    std(0xffffff, 0.35, { emissive: 0x555555, emissiveIntensity: 0.35, flatShading: true }),
+    FINDS.map(f => [f.x, f.y, f.z]), (s) => {
+      dummy.position.set(s[0], s[1], s[2]);
+      dummy.rotation.set(0, rnd() * 6.28, 0);
+      dummy.scale.setScalar(0.85 + rnd() * 0.6);
+    }, false);
+  FINDS.forEach((f, i) => {
+    tmpColor.setHex(f.done ? 0xffc233 : 0x37f2c8);
+    relics.setColorAt(i, tmpColor);
+  });
+  scene.add(relics);
+}
+
 export function buildSkiff(scene) {
   const wood = new THREE.MeshStandardMaterial({ map: textures.woodPlanks(), roughness: 0.9 });
   const g = new THREE.Group();
@@ -393,7 +459,7 @@ function nameSprite(npc) {
   g.fillText(npc.name, 256, 126);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  spr.scale.set(7.4, 2.17, 1); spr.position.y = 3.6;
+  spr.scale.set(8.6, 2.52, 1); spr.position.y = 3.9;
   return spr;
 }
 
@@ -411,6 +477,9 @@ export function buildPeople(scene) {
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.72, 3, 8), std(npc.hue, 0.9));
       arm.position.set(sx, 1.32, 0); arm.rotation.z = sx > 0 ? -0.35 : 0.35; arm.castShadow = true; g.add(arm);
     }
+    // Islanders stand tall enough to read as people, not cones, at chase
+    // camera distance; Mara and Odile anchor their screenshot frames.
+    g.scale.setScalar(npc.name.startsWith('Mara') || npc.name.startsWith('Odile') ? 1.5 : 1.32);
     g.add(nameSprite(npc));
     scene.add(g); figures.push({ npc, group: g });
   }

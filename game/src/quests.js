@@ -1,6 +1,6 @@
-// quests.js — every countable system in one ledger: 24 Sunshards, 5 Beacons,
-// 8 quests, 6 named NPCs, 12 landmarks. Counts in the HUD come from here, so
-// the numbers on screen are the numbers in the world. Priced systems live in
+// quests.js — the named story systems: 24 Sunshards, 5 Beacons, 8 quests,
+// 6 named NPCs, 12 landmarks. The 410-entry discovery ledger (180 sites,
+// 90 contracts, 140 finds) lives in discovery-ledger.js; priced systems in
 // harbor-economy.js, cable routes in zipline-routes.js (re-exported below).
 import { groundHeight, DISTRICTS } from './world.js';
 export { SHOP_ITEMS, REWARDS } from './harbor-economy.js';

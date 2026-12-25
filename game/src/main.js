@@ -4,7 +4,8 @@
 // Every shot state is a reachable moment of the real game.
 import * as THREE from 'three';
 import { groundHeight, districtAt, buildTerrain, buildSea, Atmosphere, LOOM } from './world.js';
-import { buildVegetation, buildTown, buildLandmarks, buildSkiff, buildPeople } from './props.js';
+import { buildVegetation, buildTown, buildLandmarks, buildSkiff, buildPeople, buildDiscoveries } from './props.js';
+import { setLedgerProgress, nearestDiscovery, claimDiscovery } from './discovery-ledger.js';
 import { buildHero, poseHero } from './hero.js';
 import { SHARD_SPOTS, BEACONS, LANDMARKS, NPCS, QUESTS, ZIPLINES, player } from './quests.js';
 import { glideStep, checkSkyGates, gatesThreaded, SKY_GATES, GLIDE_SPEED } from './glide-physics.js';
@@ -32,6 +33,7 @@ const sea = buildSea(); scene.add(sea);
 const atmo = new Atmosphere(scene, renderer);
 buildVegetation(scene);
 buildTown(scene);
+buildDiscoveries(scene); // 180 site cairns, 90 contract posts, 140 finds
 const animated = buildLandmarks(scene);
 const skiff = buildSkiff(scene);
 const people = buildPeople(scene);
@@ -66,6 +68,11 @@ function nearestInteract() {
     state.yaw = Math.atan2(npc.x - p.x, npc.z - p.z);
   } };
   for (const b of BEACONS) if (!b.lit && near(b.x, b.z, 6.5)) return { label: `Light the ${b.name}`, act: () => lightBeacon(b) };
+  const discovery = nearestDiscovery(p.x, p.z);
+  if (discovery) return {
+    label: `${{ site: 'Chart', contract: 'Finish contract:', find: 'Recover' }[discovery.kind]} ${discovery.name}`,
+    act: () => { const r = claimDiscovery(discovery, player); if (r) hud.toast(r.message, 4.5); },
+  };
   if (near(202, 144, 8)) return { label: 'Browse the Harbor Outfitter', act: () => hud.setShop(!hud.shopOpen(), buyItem) };
   for (const z of ZIPLINES) if (near(z.ax, z.az, 6)) return { label: `Ride the ${z.name}`, act: () => {
     state.zipline = z; state.zipT = 0; state.mode = 'zipline';
@@ -191,8 +198,8 @@ function stepWorld(dt, t) {
     group.position.y = spot.y + Math.sin(t * 2 + spot.id) * 0.35;
     if (!shot && p.distanceTo(group.position) < 3.4) {
       spot.taken = true; group.visible = false;
-      player.shards++; player.brass += REWARDS.sunshard;
-      hud.toast(`◆ Sunshard found! ${player.shards}/24 · +${REWARDS.sunshard} Brass`, 4);
+      player.shards++; player.brass += REWARDS.sunshard; player.xp += 20;
+      hud.toast(`◆ Sunshard found! ${player.shards}/24 · +${REWARDS.sunshard} Brass · +20 XP`, 4);
     }
   }
   for (const { beacon, orb, ring } of animated.beaconOrbs) {
@@ -218,6 +225,7 @@ function stepWorld(dt, t) {
   for (const { npc, group } of people.figures) {
     const wander = Math.sin(t * 0.16 + npc.phase) * 3.2;
     group.position.x = npc.homeX + wander;
+    group.position.z = npc.homeZ;
     group.position.y = groundHeight(group.position.x, npc.homeZ);
     group.rotation.y = Math.cos(t * 0.16 + npc.phase) > 0 ? Math.PI / 2 : -Math.PI / 2;
     if (p.distanceTo(group.position) < 7) group.rotation.y = Math.atan2(p.x - group.position.x, p.z - group.position.z);
@@ -256,10 +264,12 @@ function stepWorld(dt, t) {
   sea.material.uniforms.uTime.value = t;
 }
 
-// Deterministic screenshot framings — reachable game states, close low chase
-// camera so the hero fills a third of the frame. Numbers progress honestly:
-// Lv 7 · HP 84/100 · Beacons 3/5 throughout; Sunshards 17/24 · Brass 248 in
-// shots 1-2, then the shot-3 Sunshard toast explains 18/24 · Brass 263.
+// Deterministic screenshot framings — reachable game states, world first:
+// panels take the right third, the explored world reads before any ledger.
+// Numbers progress honestly across the sheet, each step paid by the systems
+// above: HP 84→88→91→96, XP 1,240→1,325→1,410→1,520, ledger discoveries
+// 176→178→182→185 of 410, Sunshards 17→18, Beacons 3/5→4/5 in the summit
+// payoff, Brass 248→248→312→397 (finds, a contract, then the beacon's +60).
 function applyShot(id) {
   hud.hideTitle(); hud.hideControls();
   state.started = true; state.weatherLock = true;
@@ -274,44 +284,70 @@ function applyShot(id) {
   const DISTRICTS_BANNER = {};
   for (const d of ['emberwheat', 'mistwood', 'saltglass', 'rustspire', 'frostbell'])
     DISTRICTS_BANNER[d] = districtAt(...{ emberwheat: [-30, 215], mistwood: [-205, 80], saltglass: [205, 145], rustspire: [-215, -105], frostbell: [15, -235] }[d]);
+  // One honest progression step per shot: vitals, wallet and ledger together.
+  const progress = (hp, xp, brass, shards, sites, contracts, finds) => {
+    player.hp = hp; player.xp = xp; player.brass = brass; player.shards = shards;
+    setLedgerProgress({ sites, contracts, finds });
+  };
   if (id === '1' || id === '1b') {
     const alt = id === '1b';
-    set(alt ? 34 : 26, alt ? 44 : 43, alt ? 204 : 216, alt ? -2.55 : -2.38, 0.09, 8.2, -2.6,
+    // Closer, lower chase than v2: hero and wing fill the frame, the isle
+    // (not empty sky) fills the rest, Loom and sky-gates pull forward.
+    progress(84, 1240, 248, 17, 80, 34, 62);
+    set(alt ? 34 : 26, alt ? 41 : 40, alt ? 204 : 216, alt ? -2.55 : -2.38, 0.17, 6.7, -2.1,
       15.7, 'clear', 'Golden hour', 0, 'Glide to the Rustspire Beacon', 'glide', 62, 'emberwheat');
     state.hideMarker = true;
     keys.add('Space');
-    const q = QUESTS[0];
-    const dist = Math.round(Math.hypot(q.x - state.pos.x, q.z - state.pos.z));
-    hud.toast(`GLIDE ${dist} m → RUSTSPIRE BEACON · ${GLIDE_SPEED} m/s`, 9999);
+    hud.toast(`GLIDE → RUSTSPIRE BEACON · ${GLIDE_SPEED} m/s · WIND 62/100`, 9999);
     const coverToast = document.getElementById('toast');
-    coverToast.style.top = 'auto'; coverToast.style.bottom = '182px';
+    coverToast.style.top = 'auto'; coverToast.style.bottom = '196px';
+    hud.setBannerSub('180 SITES · 90 CONTRACTS · 140 FINDS · 5 REGIONS');
+    document.getElementById('banner').style.bottom = '100px';
   } else if (id === '2') {
-    set(203, groundHeight(203, 151), 151, -2.35, 0.2, 7.0, -3.4, 16.6, 'clear', 'Sea breeze', 3,
+    // World first at the dock: water, the sail skiff, lighthouse and a big
+    // Mara in the open two-thirds; the outfitter ledger supports from the
+    // right third. Mara has come down to see the warden off.
+    const mara = NPCS[0]; mara.homeX = 249; mara.homeZ = 179;
+    progress(88, 1325, 248, 17, 82, 34, 62); // +2 sites charted, harbor rest
+    set(244, Math.max(groundHeight(244, 185), 1.7), 185, 1.22, 0.15, 9.6, -3.4, 16.6, 'clear', 'Sea breeze', 3,
       'Mara pays +40 Brass for the shards', 'walk', 100, 'saltglass');
     state.hideMarker = true;
     hud.setShop(true, buyItem);
-    hud.setPrompt('Talk to Mara the Harbormaster');
+    hud.toast('SITES 82/180 · +85 XP · HP RESTORED +4', 9999);
+    const toastEl = document.getElementById('toast');
+    toastEl.style.left = '33%'; toastEl.style.top = '16px';
+    hud.setPrompt('Talk to Mara · sail the skiff');
   } else if (id === '3') {
     const z = ZIPLINES[1];
     const p = ziplinePoint(z, 0.45, new THREE.Vector3());
+    // The toast is the receipt; a contract and two finds paid the rest.
+    progress(91, 1410, 312, 18, 83, 35, 64);
     set(p.x, p.y, p.z, ziplineYaw(z), 0.1, 8.6, 4.6,
       16.8, 'dust', 'Dust storm', 2, 'Ride the Canyon Line to the Broken Arch', 'zipline', 48, 'rustspire');
     state.hideMarker = true;
     document.getElementById('quest').style.display = 'none';
-    player.shards = 18; player.brass = 263; // the toast below is the receipt
-    hud.toast('◆ +1 SUNSHARD 18/24 · +15 Brass', 9999);
+    hud.toast('◆ +1 SUNSHARD 18/24 · +15 Brass · +20 XP', 9999);
     const toastEl = document.getElementById('toast');
     toastEl.style.left = '69%'; toastEl.style.top = '104px';
     hud.setRoutePanel(canyonRouteChoices());
     const bannerEl = document.getElementById('banner');
-    bannerEl.style.left = '69%'; bannerEl.style.bottom = '150px';
+    bannerEl.style.left = '69%'; bannerEl.style.bottom = '164px';
   } else if (id === '4') {
-    set(44, groundHeight(44, -222), -222, -2.6, 0.12, 8.0, -2.2, 19.3, 'snow', 'Snowfall', 1,
-      'Light the last beacon under the aurora', 'walk', 100, 'frostbell');
+    // The payoff moment, bright twilight: the Frostbell Beacon has just
+    // lit — orb, column and thread to the Loom — Odile big beside the hero,
+    // atlas supporting from the right third.
+    const odile = NPCS[5]; odile.homeX = 44; odile.homeZ = -234;
+    progress(96, 1520, 337, 18, 85, 36, 64);
+    set(54, groundHeight(54, -221), -221, -2.4, 0.2, 12.0, -1.6, 17.8, 'snow', 'Aurora dusk', 0,
+      'One beacon remains: Rustspire', 'walk', 100, 'frostbell');
     state.hideMarker = true;
-    player.shards = 18; player.brass = 263;
+    const frostbell = BEACONS.find(b => b.id === 'frostbell');
+    lightBeaconRitual(scene, animated, frostbell, player, BEACONS); // +60 Brass
     hud.setAtlas(true, state.pos);
-    hud.setPrompt('Light the Frostbell Beacon · +60 Brass');
+    hud.toast('▲ FROSTBELL BEACON LIT 4/5 · +60 Brass', 9999);
+    const toastEl = document.getElementById('toast');
+    toastEl.style.left = '21%'; toastEl.style.top = '16px'; // clear of the lit orb
+    hud.setPrompt('Talk to Odile the Astronomer');
   }
 }
 
@@ -342,7 +378,7 @@ function frame(nowMs) {
   hero.group.position.copy(state.pos);
   hero.group.rotation.y = state.yaw;
   poseHero(hero, state.mode, state.phase, t, state.mode === 'glide' ? Math.sin(t * 0.8) * 0.07 : 0);
-  hero.lanternLight.intensity = (state.hour > 19 || state.hour < 5.5 || player.owned.has('lantern')) ? 26 : 0;
+  hero.lanternLight.intensity = (state.hour > 17.8 || state.hour < 5.5 || player.owned.has('lantern')) ? 34 : 0;
   // Third-person camera framing the distance, hero offset to a third.
   const dist = state.camDist ?? mouse.dist;
   const back = new THREE.Vector3(-Math.sin(mouse.yaw), 0, -Math.cos(mouse.yaw));

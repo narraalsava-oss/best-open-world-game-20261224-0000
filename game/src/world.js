@@ -5,11 +5,11 @@ import * as THREE from 'three';
 import { Sky } from 'three';
 
 export const DISTRICTS = [
-  { id: 'emberwheat', name: 'Emberwheat Terraces', banner: 'EMBERWHEAT TERRACES', x: -30, z: 215, color: 0xe8a83e, ground: [0.98, 0.55, 0.10], complete: 82 },
-  { id: 'mistwood', name: 'Mistwood Canopy', banner: 'MISTWOOD CANOPY', x: -205, z: 80, color: 0x1f9e8a, ground: [0.04, 0.52, 0.34], complete: 64 },
-  { id: 'saltglass', name: 'Saltglass Harbor', banner: 'SALTGLASS HARBOR', x: 205, z: 145, color: 0x2ec4b6, ground: [0.12, 0.62, 0.40], complete: 91 },
-  { id: 'rustspire', name: 'Rustspire Canyon', banner: 'RUSTSPIRE CANYON', x: -215, z: -105, color: 0xc65a35, ground: [0.78, 0.30, 0.13], complete: 47 },
-  { id: 'frostbell', name: 'Frostbell Summit', banner: 'FROSTBELL SUMMIT', x: 15, z: -235, color: 0xdff2ff, ground: [0.78, 0.88, 1.0], complete: 18 },
+  { id: 'emberwheat', name: 'Emberwheat Terraces', banner: 'EMBERWHEAT TERRACES', x: -30, z: 215, color: 0xe8a83e, ground: [0.98, 0.55, 0.10], complete: 63 },
+  { id: 'mistwood', name: 'Mistwood Canopy', banner: 'MISTWOOD CANOPY', x: -205, z: 80, color: 0x1f9e8a, ground: [0.04, 0.52, 0.34], complete: 46 },
+  { id: 'saltglass', name: 'Saltglass Harbor', banner: 'SALTGLASS HARBOR', x: 205, z: 145, color: 0x2ec4b6, ground: [0.12, 0.62, 0.40], complete: 73 },
+  { id: 'rustspire', name: 'Rustspire Canyon', banner: 'RUSTSPIRE CANYON', x: -215, z: -105, color: 0xc65a35, ground: [0.78, 0.30, 0.13], complete: 32 },
+  { id: 'frostbell', name: 'Frostbell Summit', banner: 'FROSTBELL SUMMIT', x: 15, z: -235, color: 0xdff2ff, ground: [0.78, 0.88, 1.0], complete: 13 },
 ];
 export const LOOM = { x: 0, z: -15, name: 'The Meridian Loom' };
 
@@ -288,9 +288,11 @@ export class Atmosphere {
     const dusk = Math.exp(-Math.pow((elev - 4) / 9, 2));
     this.sun.position.copy(focus).addScaledVector(sunDir, 240);
     this.sun.target.position.copy(focus);
-    this.sun.intensity = 0.35 + day * 2.9;
+    this.sun.intensity = 0.75 + day * 2.6;
     this.sun.color.setHSL(0.1 - dusk * 0.045, 0.6 + dusk * 0.35, 0.72 - dusk * 0.08);
-    this.hemi.intensity = 0.42 + day * 0.38;
+    // Twilight floor: dusk and aurora night stay readable, never a black
+    // silhouette stage (the v2 summit lesson).
+    this.hemi.intensity = 0.62 + day * 0.3;
     this.hemi.color.setHSL(0.58, 0.5, 0.25 + day * 0.5);
     const fogDay = new THREE.Color(0xcfe4ee), fogDusk = new THREE.Color(0xf2b98a), fogNight = new THREE.Color(0x14263e);
     this.scene.fog.color.copy(fogNight).lerp(fogDay, day).lerp(fogDusk, dusk * 0.65);
