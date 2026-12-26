@@ -23,7 +23,7 @@ export function buildHero() {
   chest.position.y = 1.72; chest.castShadow = true; g.add(chest);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), std(0xeebd96, 0.65));
   head.position.y = 2.42; head.castShadow = true; g.add(head);
-  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.95, 14, 1, true), std(0xc93b2e, 0.88, { side: THREE.DoubleSide, emissive: 0x4d0f08, emissiveIntensity: 0.5 }));
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.95, 14, 1, true), std(0xc93b2e, 0.88, { side: THREE.DoubleSide, emissive: 0x8a1f12, emissiveIntensity: 0.75 }));
   hood.position.set(0, 2.62, -0.06); hood.rotation.x = -0.18; hood.castShadow = true; g.add(hood);
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), std(0x3a2418, 0.9));
   hair.position.y = 2.5; g.add(hair);
@@ -95,7 +95,7 @@ export function poseHero(hero, mode, phase, t, lean = 0) {
   const { limbs, scarf, wings, glider, group } = hero;
   const swing = Math.sin(phase);
   // Heroic proportions: the warden reads at chase-camera distance.
-  group.scale.setScalar(mode === 'glide' ? 1.42 : mode === 'zipline' ? 1.34 : 1.3);
+  group.scale.setScalar(mode === 'glide' ? 1.6 : mode === 'zipline' ? 1.34 : 1.3);
   if (mode === 'glide' || mode === 'zipline') {
     limbs.armL.rotation.set(-2.6, 0, 0.9); limbs.armR.rotation.set(-2.6, 0, -0.9);
     limbs.legL.rotation.x = 0.5; limbs.legR.rotation.x = 0.72;

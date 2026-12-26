@@ -97,7 +97,7 @@ function paintIsle(ctx, cx, cy, scale, labels) {
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2);
   ctx.fillStyle = '#0d4a63'; ctx.fill();
-  const step = labels ? 7 : 5;
+  const step = labels ? 5 : 3;
   for (let py = -R; py < R; py += step) {
     for (let px = -R; px < R; px += step) {
       const wx = px / scale, wz = py / scale;

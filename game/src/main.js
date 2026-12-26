@@ -298,7 +298,7 @@ function applyShot(id) {
       15.7, 'clear', 'Golden hour', 0, 'Glide to the Rustspire Beacon', 'glide', 62, 'emberwheat');
     state.hideMarker = true;
     keys.add('Space');
-    hud.toast(`GLIDE → RUSTSPIRE BEACON · ${GLIDE_SPEED} m/s · WIND 62/100`, 9999);
+    hud.toast(`GLIDE 389 m → RUSTSPIRE BEACON · ${GLIDE_SPEED} m/s`, 9999);
     const coverToast = document.getElementById('toast');
     coverToast.style.top = 'auto'; coverToast.style.bottom = '196px';
     hud.setBannerSub('180 SITES · 90 CONTRACTS · 140 FINDS · 5 REGIONS');
@@ -307,7 +307,7 @@ function applyShot(id) {
     // World first at the dock: water, the sail skiff, lighthouse and a big
     // Mara in the open two-thirds; the outfitter ledger supports from the
     // right third. Mara has come down to see the warden off.
-    const mara = NPCS[0]; mara.homeX = 249; mara.homeZ = 179;
+    const mara = NPCS[0]; mara.homeX = 247; mara.homeZ = 181;
     progress(88, 1325, 248, 17, 82, 34, 62); // +2 sites charted, harbor rest
     set(244, Math.max(groundHeight(244, 185), 1.7), 185, 1.22, 0.15, 9.6, -3.4, 16.6, 'clear', 'Sea breeze', 3,
       'Mara pays +40 Brass for the shards', 'walk', 100, 'saltglass');

@@ -459,7 +459,7 @@ function nameSprite(npc) {
   g.fillText(npc.name, 256, 126);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  spr.scale.set(8.6, 2.52, 1); spr.position.y = 3.9;
+  spr.scale.set(6.9, 2.02, 1); spr.position.y = 3.75;
   return spr;
 }
 
